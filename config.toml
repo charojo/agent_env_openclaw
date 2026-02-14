@@ -1,0 +1,21 @@
+[project]
+name = "agent_env_openclaw"
+
+[languages.python]
+enabled = true
+description = "Python support (required for core scripts and backend)"
+extensions = [".py"]
+
+[languages.typescript]
+enabled = false
+description = "TypeScript/JavaScript support (TypeScript and TypeDoc recommended)"
+extensions = [".ts", ".tsx", ".js", ".jsx"]
+
+[features.documentation]
+enabled = true
+description = "Design Specifications and Diagrams (Markdown/PDF)"
+
+[features.api_docs]
+enabled = true
+description = "API Documentation (Doxygen for Python, TypeDoc for TS/JS)"
+
