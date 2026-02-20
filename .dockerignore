@@ -1,0 +1,9 @@
+.git
+node_modules
+dist
+.openclaw
+*.log
+.gemini
+.cache
+pnpm-lock.yaml
+openclaw_data

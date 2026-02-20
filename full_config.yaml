@@ -1,0 +1,106 @@
+name: compose
+services:
+  gateway:
+    build:
+      context: /home/chacker/projects/agent_env_openclaw
+      dockerfile: dist/Dockerfile.source
+    depends_on:
+      vllm:
+        condition: service_started
+        required: true
+    environment:
+      DISABLE_TTS: "true"
+      LOG_LEVEL: debug
+      OPENAI_API_BASE: http://vllm:8000/v1
+      OPENAI_API_KEY: empty
+      OPENCLAW_GATEWAY_BIND: loopback
+      OPENCLAW_GATEWAY_PASSWORD: chacker
+      OPENCLAW_MODEL: vllm/Qwen/Qwen2.5-Coder-7B-Instruct-AWQ
+      OPENCLAW_STATE_DIR: /app/data
+      TZ: America/New_York
+    networks:
+      default: null
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 18789
+        published: "18789"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /home/chacker/projects/agent_env_openclaw/dist/configs
+        target: /app/configs
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /home/chacker/projects/agent_env_openclaw/openclaw_data
+        target: /app/data
+        bind:
+          create_host_path: true
+  ollama:
+    container_name: compose-ollama-1
+    environment:
+      TZ: America/New_York
+    image: ollama/ollama:latest
+    networks:
+      default: null
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 11434
+        published: "11434"
+        protocol: tcp
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: /home/chacker/.ollama
+        target: /root/.ollama
+        bind:
+          create_host_path: true
+  vllm:
+    command:
+      - Qwen/Qwen2.5-Coder-7B-Instruct-AWQ
+      - --gpu-memory-utilization
+      - "0.8"
+      - --max-model-len
+      - "32768"
+      - --quantization
+      - awq
+      - --enforce-eager
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities:
+                - gpu
+              driver: nvidia
+              count: -1
+    environment:
+      HF_HUB_OFFLINE: "0"
+      HF_TOKEN: ""
+      NVIDIA_VISIBLE_DEVICES: all
+      TZ: America/New_York
+      VLLM_USE_V1: "0"
+    image: vllm/vllm-openai:latest
+    networks:
+      default: null
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8000
+        published: "8000"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /home/chacker/.cache/huggingface
+        target: /root/.cache/huggingface
+        bind:
+          create_host_path: true
+      - type: bind
+        source: /home/chacker/projects/agent_env_openclaw/dist/compose/llama3_custom.jinja
+        target: /root/llama3_custom.jinja
+        bind:
+          create_host_path: true
+networks:
+  default:
+    name: compose_default

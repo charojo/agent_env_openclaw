@@ -1,0 +1,47 @@
+FROM node:22-bookworm
+
+# Install dependencies for the installation script and additional tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    git \
+    ca-certificates \
+    ffmpeg \
+    golang \
+    python3 \
+    python3-pip \
+    python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install uv (modern Python installer)
+# Use official uv image to get the binaries - clean and reliable
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+
+# Set environment variables for the installation script
+# Non-interactive mode and specifying the install method
+ENV OPENCLAW_INSTALL_METHOD=npm
+ENV OPENCLAW_NO_ONBOARD=1
+ENV OPENCLAW_NO_PROMPT=1
+
+# Persistence paths inside the container
+ENV OPENCLAW_DATA_DIR=/app/data
+ENV OPENCLAW_CONFIG_PATH=/app/data/openclaw.json
+
+# Run the OpenClaw installation script
+RUN curl -fsSL https://openclaw.ai/install.sh | bash
+
+# Ensure the 'node' user exists (it comes with the base image)
+# Create data directory and set permissions
+RUN mkdir -p /app/data && chown -R node:node /app
+
+# Switch to non-root user
+USER node
+
+# Set working directory
+WORKDIR /app
+
+# Expose the default OpenClaw port
+EXPOSE 18789
+
+# Start OpenClaw gateway
+# Note: The install script adds 'openclaw' to the path (usually via npm global install)
+CMD ["openclaw", "gateway", "--allow-unconfigured", "--bind", "lan", "--port", "18789"]

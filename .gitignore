@@ -31,3 +31,24 @@ logs/
 
 # Automated Doc Generation
 docs/gen/
+
+# OpenClaw Data
+# Ignore transient data but keep the directory layout generally visible if needed
+# However, since most is transient, we'll ignore the specific noisy folders.
+openclaw_data/agents/
+openclaw_data/canvas/
+openclaw_data/completions/
+openclaw_data/cron/
+openclaw_data/delivery-queue/
+openclaw_data/devices/
+openclaw_data/identity/device.json
+openclaw_data/identity/device-auth.json
+openclaw_data/logs/
+openclaw_data/media/
+openclaw_data/memory/
+openclaw_data/update-check.json
+openclaw_data/*.bak*
+openclaw_data/MOUNT_TEST.txt
+
+# Workspaces (the "brain") are separate Git repositories
+openclaw_data/workspace*/

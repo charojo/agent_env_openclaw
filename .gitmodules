@@ -1,4 +1,10 @@
 [submodule "agent_env"]
-	path = agent_env
+	path = upstream/agent_env
 	url = https://github.com/charojo/agent-dev-environment.git
 	branch = feat/openclaw
+[submodule "upstream/openclaw"]
+	path = upstream/openclaw
+	url = https://github.com/openclaw/openclaw.git
+[submodule "upstream/openclaw_data"]
+	path = upstream/openclaw_data
+	url = https://github.com/charojo/openclaw-data.git
