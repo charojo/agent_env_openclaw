@@ -52,3 +52,6 @@ openclaw_data/MOUNT_TEST.txt
 
 # Workspaces (the "brain") are separate Git repositories
 openclaw_data/workspace*/
+
+# Untracked/temporary backups & configs
+upstream/openclaw_data_backup/

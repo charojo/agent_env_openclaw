@@ -9,13 +9,10 @@ The OpenClaw Gateway runs in a Docker container, while vLLM was expected to run 
 ## Proposed Architecture
 We are adding a dedicated `vllm` service to the `docker-compose.yml` file.
 
-```mermaid
-graph TD
-    Client["Web Browser / Control UI"] -->|Port 18789| GW["OpenClaw Gateway (Docker)"]
-    GW -->|Internal Port 8000| VLLM["vLLM OpenAI Server (Docker)"]
-    VLLM -->|CUDA/NVIDIA| GPU["Host NVIDIA GPU"]
-    VLLM -->|Bind Mount| HF_CACHE["~/.cache/huggingface"]
-```
+figure 1: diagram
+
+![figure 1: diagram](/home/chacker/projects/agent_env_openclaw/docs/assets/diagrams/vllm-integration_1_diagram.svg)
+[figure 1: diagram source](/home/chacker/projects/agent_env_openclaw/docs/assets/diagrams/vllm-integration_1_diagram.mmd)
 
 ### Key Components
 

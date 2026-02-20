@@ -1,5 +1,6 @@
 services:
   gateway:
+    image: compose-gateway:latest
     build:
       context: ../..
       dockerfile: dist/Dockerfile.source
@@ -9,11 +10,15 @@ services:
       - OPENCLAW_GATEWAY_BIND=0.0.0.0
       - TZ=${TZ:-America/New_York}
       - OPENCLAW_STATE_DIR=/app/data
+      - OPENCLAW_DATA_DIR=/app/data
+      - OPENCLAW_DROP_UID=1000
+      - OPENCLAW_DROP_GID=1000
     ports:
       - "127.0.0.1:18789:18789"
     volumes:
       - ../configs:/app/configs
-      - ../../openclaw_data:/app/data
+      - ../../upstream/openclaw_data:/app/data
       - /var/run/docker.sock:/var/run/docker.sock
+
     restart: unless-stopped
     command: node scripts/run-node.mjs gateway --allow-unconfigured --bind lan --port 18789

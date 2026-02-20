@@ -6,7 +6,7 @@
 # But for simplicity, we assume running from project root or relative path works for compose file
 
 # Fallback to absolute path or relative from script location if needed
-SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
+SCRIPT_DIR="$( cd "$( dirname "$(readlink -f "${BASH_SOURCE[0]}")" )" &> /dev/null && pwd )"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 COMPOSE_FILE="$PROJECT_ROOT/dist/compose/docker-compose.yml"
 

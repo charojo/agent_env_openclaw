@@ -32,16 +32,25 @@ WORKDIR /app
 
 # Copy source code
 COPY upstream/openclaw /app
+RUN chown -R node:node /app
 
 # Install dependencies and build
+USER node
+# Ensure git config works by setting HOME if not set
+ENV HOME=/home/node
+ENV CI=true
 RUN pnpm install --frozen-lockfile
 RUN pnpm build
 
 # Create data directory
 RUN mkdir -p /app/data
 
-# Create openclaw wrapper
+# Switch back to root to create global wrapper
+USER root
 RUN echo '#!/bin/sh\nexec node /app/scripts/run-node.mjs "$@"' > /usr/local/bin/openclaw && chmod +x /usr/local/bin/openclaw
+
+# Final user (commented out to allow root bootstrap)
+USER node
 
 # Environment variables
 ENV OPENCLAW_DATA_DIR=/app/data
@@ -51,4 +60,4 @@ ENV LOG_LEVEL=debug
 EXPOSE 18789
 
 # Start command
-CMD ["node", "scripts/run-node.mjs", "gateway", "--allow-unconfigured", "--bind", "loopback", "--port", "18789"]
+CMD ["node", "scripts/run-node.mjs", "gateway", "--allow-unconfigured", "--bind", "lan", "--port", "18789"]

@@ -10,7 +10,7 @@ echo "🚀 Starting OpenClaw Distribution..."
 cd "$(dirname "$0")/../.."
 
 # Run bootstrap if configuration or data directory is missing
-if [ ! -f .env ] || [ ! -f dist/configs/gateway.env ] || [ ! -d openclaw_data ]; then
+if [ ! -f .env ] || [ ! -f dist/configs/gateway.env ] || [ ! -d upstream/openclaw_data ]; then
     echo "⚠️ Configuration or data directory missing, running bootstrap first..."
     ./dist/scripts/bootstrap.sh
 fi
