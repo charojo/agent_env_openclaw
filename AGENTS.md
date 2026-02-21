@@ -10,6 +10,7 @@ All Agents working on this project must strictly adhere to the following policie
 2.  **Code Quality**: Maintain clean, modular, and testable code.
 3.  **Testing**: Tests must be written or updated for every implementation.
 4.  **Documentation Integrity**: Do not use absolute paths in documentation.
+5.  **No Unauthorized Pushes**: Do not push code or changes to any repository (including submodules) unless explicitly requested by the user.
 
 ## Project Purpose
 
