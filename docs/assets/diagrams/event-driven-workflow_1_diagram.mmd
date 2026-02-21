@@ -1,0 +1,20 @@
+graph TD
+    subgraph "Event Bus (OpenClaw)"
+        Bus[System Event Bus]
+    end
+
+    subgraph "Agents"
+        AgentA[Research Agent]
+        AgentB[Copy Agent]
+        AgentC[Social Agent]
+    end
+
+    subgraph "Simulation Engine"
+        Sim[Test Company Sim]
+    end
+
+    AgentA -- emits RESEARCH_COMPLETED --> Bus
+    Bus -- triggers --> AgentB
+    AgentB -- emits CONTENT_STAGED --> Bus
+    Sim -- emits SIM_TICK --> Bus
+    Bus -- triggers --> AgentC

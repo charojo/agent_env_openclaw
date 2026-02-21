@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant R as Research Agent
+    participant A as Atom (Orchestrator)
+    participant C as Copy Agent
+
+    Note over R: Task: Competitor Analysis
+    R->>A: HANDOFF_REQUESTED (target: copy, context: analysis_v1)
+    A->>A: Validate Budget & Safeguards
+    A-->>R: HANDOFF_ACCEPTED
+    A->>C: Spawn Agent (Role: copy)
+    Note over C: Load analysis_v1 context
+    C->>A: HANDOFF_ACKNOWLEDGED
