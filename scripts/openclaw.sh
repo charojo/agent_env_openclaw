@@ -1,5 +1,5 @@
 #!/bin/bash
-# Provide access to the openclaw CLI running inside the compose-gateway-1 container
+## @DOC Provide access to the openclaw CLI running inside the compose-gateway-1 container
 # Usage: ./scripts/openclaw.sh <command> <args>
 
 # Ensure we're in the project root or adjust path if script is run from scripts/

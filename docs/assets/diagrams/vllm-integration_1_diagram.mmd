@@ -1,0 +1,5 @@
+graph TD
+    Client["Web Browser / Control UI"] -->|Port 18789| GW["OpenClaw Gateway (Docker)"]
+    GW -->|Internal Port 8000| VLLM["vLLM OpenAI Server (Docker)"]
+    VLLM -->|CUDA/NVIDIA| GPU["Host NVIDIA GPU"]
+    VLLM -->|Bind Mount| HF_CACHE["~/.cache/huggingface"]

@@ -1,0 +1,28 @@
+---
+title: System Architecture
+---
+flowchart TD
+    subgraph Host["agent_env_openclaw (Host System)"]
+        ADE["Agent Development Environment<br/>(.agent/workflows)"]
+        
+        subgraph Docker["Docker Network (compose_default)"]
+            Gateway["OpenClaw Gateway<br/>(:18789)"]
+            vLLM["vLLM / Qwen<br/>(:8000)"]
+            Ollama["Ollama<br/>(:11434)"]
+        end
+        
+        subgraph Submodules["Git Submodules"]
+            OpenClawSrc["upstream/openclaw"]
+            OpenClawData["upstream/openclaw_data"]
+        end
+    end
+    
+    User(("User / WebChat"))
+
+    Gateway <-->|OpenAI API| vLLM
+    Gateway <-->|Interacts| Ollama
+    Gateway <-->|Workflow Execution| ADE
+
+    OpenClawSrc -.->|Provides Gateway Source| Gateway
+    OpenClawData -->|Mounts as /app/data| Gateway
+    User -->|WebSocket / HTTP| Gateway

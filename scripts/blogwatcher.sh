@@ -1,5 +1,5 @@
 #!/bin/bash
-# Provide access to the blogwatcher CLI running inside the compose-gateway-1 container
+## @DOC Provide access to the blogwatcher CLI running inside the compose-gateway-1 container
 # Usage: ./scripts/blogwatcher.sh <command> <args>
 
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"

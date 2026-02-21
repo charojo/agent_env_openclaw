@@ -1,0 +1,42 @@
+<svg width="800" height="400" xmlns="http://www.w3.org/2000/svg">
+<rect width="100%" height="100%" fill="white" />
+<text x="400.0" y="30" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold">Test Lines of Code over Time</text>
+<line x1="80" y1="320" x2="720" y2="320" stroke="black" stroke-width="2"/>
+<line x1="80" y1="320" x2="80" y2="80" stroke="black" stroke-width="2"/>
+<line x1="75" y1="320" x2="80" y2="320" stroke="black"/>
+<text x="70" y="325" text-anchor="end" font-family="sans-serif" font-size="12">0</text>
+<line x1="80" y1="320" x2="720" y2="320" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="320" x2="80" y2="320" stroke="black"/>
+<text x="70" y="325" text-anchor="end" font-family="sans-serif" font-size="12">0</text>
+<line x1="80" y1="320" x2="720" y2="320" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="320" x2="80" y2="320" stroke="black"/>
+<text x="70" y="325" text-anchor="end" font-family="sans-serif" font-size="12">0</text>
+<line x1="80" y1="320" x2="720" y2="320" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="320" x2="80" y2="320" stroke="black"/>
+<text x="70" y="325" text-anchor="end" font-family="sans-serif" font-size="12">0</text>
+<line x1="80" y1="320" x2="720" y2="320" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="320" x2="80" y2="320" stroke="black"/>
+<text x="70" y="325" text-anchor="end" font-family="sans-serif" font-size="12">0</text>
+<line x1="80" y1="320" x2="720" y2="320" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="75" y1="320" x2="80" y2="320" stroke="black"/>
+<text x="70" y="325" text-anchor="end" font-family="sans-serif" font-size="12">0</text>
+<line x1="80" y1="320" x2="720" y2="320" stroke="#ddd" stroke-dasharray="4"/>
+<line x1="80.0" y1="320" x2="80.0" y2="325" stroke="black"/>
+<text x="80.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 80.0, 330)">2026-02-14</text>
+<line x1="400.0" y1="320" x2="400.0" y2="325" stroke="black"/>
+<text x="400.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 400.0, 330)">2026-02-20</text>
+<line x1="720.0" y1="320" x2="720.0" y2="325" stroke="black"/>
+<text x="720.0" y="330" text-anchor="start" font-family="sans-serif" font-size="10" transform="rotate(45, 720.0, 330)">2026-02-21</text>
+<rect x="570" y="80" width="10" height="10" fill="#2196F3"/>
+<text x="585" y="90" font-family="sans-serif" font-size="12">Total</text>
+<rect x="570" y="100" width="10" height="10" fill="#4CAF50"/>
+<text x="585" y="110" font-family="sans-serif" font-size="12">Python</text>
+<rect x="570" y="120" width="10" height="10" fill="#ff9800"/>
+<text x="585" y="130" font-family="sans-serif" font-size="12">TS/JS</text>
+<rect x="570" y="140" width="10" height="10" fill="#795548"/>
+<text x="585" y="150" font-family="sans-serif" font-size="12">Shell</text>
+<polyline points="80.0,320 400.0,320 720.0,320" fill="none" stroke="#2196F3" stroke-width="2"/>
+<polyline points="80.0,320 400.0,320 720.0,320" fill="none" stroke="#4CAF50" stroke-width="2"/>
+<polyline points="80.0,320 400.0,320 720.0,320" fill="none" stroke="#ff9800" stroke-width="2"/>
+<polyline points="80.0,320 400.0,320 720.0,320" fill="none" stroke="#795548" stroke-width="2"/>
+</svg>

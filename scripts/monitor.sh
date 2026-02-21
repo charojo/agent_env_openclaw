@@ -1,4 +1,5 @@
 #!/bin/bash
+## @DOC Monitor OpenClaw Gateway and vLLM logs and resource usage
 
 # Configuration
 COMPOSE_FILE="dist/compose/docker-compose.yml"
