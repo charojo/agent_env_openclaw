@@ -11,8 +11,8 @@ We are adding a dedicated `vllm` service to the `docker-compose.yml` file.
 
 figure 1: diagram
 
-![figure 1: diagram](../assets/diagrams/vllm-integration_1_diagram.svg)
-[figure 1: diagram source](../assets/diagrams/vllm-integration_1_diagram.mmd)
+![figure 1: diagram](assets/diagrams/vllm-integration_1_diagram.svg)
+[figure 1: diagram source](assets/diagrams/vllm-integration_1_diagram.mmd)
 
 ### Key Components
 
