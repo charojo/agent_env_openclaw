@@ -41,23 +41,17 @@ EOF
 fi
 
 # 4. Create local data directory
-if [ -d upstream/openclaw_data ] && [ ! -w upstream/openclaw_data ]; then
-    echo "⚠️ Warning: upstream/openclaw_data exists but is not writable. Attempting to fix..."
-    # If we can't write, maybe we can rename it (if we own the parent)
-    mv upstream/openclaw_data "upstream/openclaw_data_bak_$(date +%s)" || {
-        echo "❌ Error: Could not rename non-writable upstream/openclaw_data. Please ensure your user has permissions to write to this directory."
-        exit 1
-    }
-fi
-
-if [ ! -d upstream/openclaw_data ]; then
+if [ -d upstream/openclaw_data ]; then
+    echo "📂 upstream/openclaw_data directory exists."
+else
     echo "Creating local upstream/openclaw_data directory..."
     mkdir -p upstream/openclaw_data
 fi
 
 # Ensure the directory is writable by the container's 'node' user (UID 1000)
 # This is necessary for bind mounts where host permissions override image defaults.
-chmod 777 upstream/openclaw_data
+echo "🔐 Ensuring correct permissions for upstream/openclaw_data..."
+chmod 777 upstream/openclaw_data || echo "⚠️ Warning: Could not set permissions on upstream/openclaw_data."
 
 if [ ! -f dist/configs/gateway.env ]; then
     echo "Creating default gateway.env..."

@@ -1,0 +1,49 @@
+# Antigravity Rules
+
+## Environment: WSL (Windows Subsystem for Linux)
+
+> [!IMPORTANT]
+> This environment runs under WSL. Git and other tools can hang due to
+> credential prompts, GPG pinentry, or filesystem watchers bridging to Windows.
+> All rules below are designed to prevent those hangs.
+
+## Shell Executions
+- **Always use `cmd /c` for shell executions when targeting a Windows host.** This ensures proper command termination and EOF signals.
+- Avoid interactive shells. Never use commands that expect TTY input.
+- If a command hangs, terminate it after a reasonable timeout and retry with the mitigations below.
+
+## Git — Anti-Hang Rules
+- **Disable interactive prompts**: Prefix every `git` command with `GIT_TERMINAL_PROMPT=0` to prevent credential popups that freeze the session.
+- **Use timeouts**: Wrap long-running git operations with `timeout <seconds>` (e.g., `timeout 60 git pull`). Default to 60s for network ops, 30s for local ops.
+- **No GPG signing**: Always pass `--no-gpg-sign` (or `-c commit.gpgsign=false`) to `git commit` and `git merge` to avoid pinentry hangs.
+- **Credential helper**: If credentials are needed, prefer `git -c credential.helper=cache` or `git -c credential.helper=store` over the Windows Credential Manager (`manager-core`).
+- **Disable fsmonitor**: Use `git -c core.fsmonitor=false` for status/diff operations.
+- **Avoid Windows-mounted paths**: Prefer native Linux paths (`~/projects/...`) over `/mnt/c/...` paths.
+
+## Recommended Git Aliases & Config
+To bake these protections into your environment, it is highly recommended to set these global aliases. These prevent the most common WSL hangs by enforcing timeouts and non-interactive modes.
+
+### Recommended Global Config Commands:
+```bash
+# Fix the most common hang (Windows Credential Manager)
+git config --global credential.helper 'cache --timeout=86400'
+
+# Disable features that often hang in WSL
+git config --global core.fsmonitor false
+git config --global commit.gpgsign false
+
+# Setup "safe" aliases
+git config --global alias.safe-pull '!GIT_TERMINAL_PROMPT=0 timeout 60 git pull'
+git config --global alias.safe-push '!GIT_TERMINAL_PROMPT=0 timeout 60 git push'
+git config --global alias.safe-status '!GIT_TERMINAL_PROMPT=0 timeout 15 git status'
+git config --global alias.safe-commit '!GIT_TERMINAL_PROMPT=0 git commit --no-gpg-sign'
+```
+
+### Safe Auto-Run Pattern for Agents:
+For any git command the agent runs automatically, combine mitigations:
+```bash
+GIT_TERMINAL_PROMPT=0 timeout 60 git -c core.fsmonitor=false -c commit.gpgsign=false <command>
+```
+
+## Docker
+- Docker Desktop + WSL2 integration can also hang on volume mounts. Prefer named volumes over bind mounts to `/mnt/c/`.

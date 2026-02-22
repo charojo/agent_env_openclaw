@@ -23,11 +23,16 @@ if ! docker buildx version >/dev/null 2>&1; then
 fi
 
 if docker compose version >/dev/null 2>&1; then
-    docker compose -f dist/compose/docker-compose.yml build
-    echo "🚀 Starting OpenClaw interactively (onboarding)..."
-    docker compose -f dist/compose/docker-compose.yml run --rm gateway openclaw onboard
+    DOCKER_COMPOSE_CMD="docker compose"
 else
-    docker-compose -f dist/compose/docker-compose.yml build
+    DOCKER_COMPOSE_CMD="docker-compose"
+fi
+
+$DOCKER_COMPOSE_CMD -f dist/compose/docker-compose.yml build
+
+if [ "$1" != "--no-onboard" ]; then
     echo "🚀 Starting OpenClaw interactively (onboarding)..."
-    docker-compose -f dist/compose/docker-compose.yml run --rm gateway openclaw onboard
+    $DOCKER_COMPOSE_CMD -f dist/compose/docker-compose.yml run --rm gateway openclaw onboard
+else
+    echo "⏭️  Skipping interactive onboarding as requested."
 fi

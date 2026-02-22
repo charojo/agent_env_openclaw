@@ -10,9 +10,19 @@ echo "🔄 Restarting OpenClaw Distribution..."
 cd "$(dirname "$0")/../.."
 
 if docker compose version >/dev/null 2>&1; then
-    docker compose -f dist/compose/docker-compose.yml restart
+    if ! docker compose -f dist/compose/docker-compose.yml ps | grep -q 'Up'; then
+        echo "Containers not running. Starting them..."
+        docker compose -f dist/compose/docker-compose.yml up -d
+    else
+        docker compose -f dist/compose/docker-compose.yml restart
+    fi
 else
-    docker-compose -f dist/compose/docker-compose.yml restart
+    if ! docker-compose -f dist/compose/docker-compose.yml ps | grep -q 'Up'; then
+        echo "Containers not running. Starting them..."
+        docker-compose -f dist/compose/docker-compose.yml up -d
+    else
+        docker-compose -f dist/compose/docker-compose.yml restart
+    fi
 fi
 
 echo "✅ OpenClaw restarted!"

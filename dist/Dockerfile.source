@@ -6,6 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     ca-certificates \
     ffmpeg \
+    jq \
     python3 \
     python3-pip \
     build-essential \
@@ -28,6 +29,16 @@ USER root
 # Install pnpm via corepack
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
+# Configure pnpm global bin directory for runtime skill installs
+ENV PNPM_HOME="/home/node/.local/share/pnpm"
+ENV PATH="${PNPM_HOME}:${PATH}"
+RUN mkdir -p "${PNPM_HOME}"
+
+# Configure npm global prefix so non-root user can run npm install -g
+ENV NPM_CONFIG_PREFIX="/home/node/.npm-global"
+ENV PATH="${NPM_CONFIG_PREFIX}/bin:${PATH}"
+RUN mkdir -p "${NPM_CONFIG_PREFIX}"
+
 WORKDIR /app
 
 # Copy source code
@@ -40,7 +51,7 @@ USER node
 ENV HOME=/home/node
 ENV CI=true
 RUN pnpm install --frozen-lockfile
-RUN pnpm build
+RUN pnpm build && pnpm ui:build
 
 # Create data directory
 RUN mkdir -p /app/data
