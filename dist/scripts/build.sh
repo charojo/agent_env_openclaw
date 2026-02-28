@@ -28,11 +28,20 @@ else
     DOCKER_COMPOSE_CMD="docker-compose"
 fi
 
-$DOCKER_COMPOSE_CMD -f dist/compose/docker-compose.yml build
+# Install marketing workspace dependencies if present
+if [ -d upstream/openclaw_data/workspace-main/marketing ]; then
+    echo "📦 Installing marketing workspace dependencies..."
+    cd upstream/openclaw_data/workspace-main/marketing && npm install && cd - >/dev/null
+fi
 
-if [ "$1" != "--no-onboard" ]; then
-    echo "🚀 Starting OpenClaw interactively (onboarding)..."
-    $DOCKER_COMPOSE_CMD -f dist/compose/docker-compose.yml run --rm gateway openclaw onboard
+echo "⚙️  Building Docker images (gateway)..."
+docker build --progress plain -f dist/Dockerfile.source -t compose-gateway:latest .
+echo "✅ Build complete."
+
+# Check if we should skip onboarding (not a TTY or explicitly requested)
+if [ "$1" == "--no-onboard" ] || [ ! -t 0 ]; then
+    echo "⏭️  Skipping interactive onboarding."
 else
-    echo "⏭️  Skipping interactive onboarding as requested."
+    echo "🚀 Starting OpenClaw interactively..."
+    $DOCKER_COMPOSE_CMD -f dist/compose/docker-compose.yml run --rm gateway openclaw onboard
 fi

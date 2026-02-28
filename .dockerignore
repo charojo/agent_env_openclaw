@@ -1,11 +1,11 @@
 .git
 node_modules
 **/node_modules
-dist
 **/dist
 .openclaw
 *.log
 .gemini
 .cache
 pnpm-lock.yaml
-openclaw_data
+upstream/openclaw_data/
+**/.git

@@ -61,4 +61,16 @@ LOG_LEVEL=info
 EOF
 fi
 
+# 5. Ensure all package.json files have a name (required by pnpm)
+echo "🏷️  Ensuring all package.json files have names..."
+find . -name "package.json" -not -path "*/node_modules/*" | while read -r pkg; do
+    if ! jq -e 'has("name")' "$pkg" > /dev/null; then
+        dir_name=$(basename "$(dirname "$(realpath "$pkg")")")
+        safe_name=$(echo "$dir_name" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-h0-9-]/-/g')
+        echo "   Adding name '$safe_name' to $pkg"
+        tmp=$(mktemp)
+        jq --arg name "$safe_name" '. = {name: $name} + .' "$pkg" > "$tmp" && mv "$tmp" "$pkg"
+    fi
+done
+
 echo "✅ Bootstrap complete! You can now run 'dist/scripts/run.sh' or 'docker-compose up'."

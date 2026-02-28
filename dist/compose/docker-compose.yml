@@ -13,6 +13,9 @@ services:
       - OPENCLAW_DATA_DIR=/app/data
       - OPENCLAW_DROP_UID=1000
       - OPENCLAW_DROP_GID=1000
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - NVIDIA_VISIBLE_DEVICES=all
+      - OPENCLAW_GATEWAY_CONTROLUI_DANGEROUSLYALLOWHOSTHEADERORIGINFALLBACK=true
     ports:
       - "127.0.0.1:18789:18789"
     volumes:
@@ -21,4 +24,11 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
 
     restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
     command: node scripts/run-node.mjs gateway --allow-unconfigured --bind lan --port 18789

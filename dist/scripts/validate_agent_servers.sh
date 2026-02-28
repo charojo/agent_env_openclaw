@@ -92,7 +92,8 @@ if [ "$TOTAL_JOBS" -gt 0 ]; then
         byAgent[key].push({ name: j.name, enabled: j.enabled });
       });
       for (const [agent, jobs] of Object.entries(byAgent)) {
-        const authType = agent === 'writer' ? 'API key' : (agent === 'coder' ? 'OAuth' : 'unknown');
+        const authType = ['writer', 'neurmarketing', 'resilientmarketing', 'clawmarketing', 'axon', 'matrix', 'beacon'].includes(agent) ? 'API key' : 
+                         (['coder', 'atom', 'clawpile'].includes(agent) ? 'OAuth' : 'unknown');
         console.log('      Agent: ' + agent + ' (' + authType + ')');
         jobs.forEach(j => {
           const status = j.enabled ? '✅' : '⏸️';
@@ -104,14 +105,14 @@ if [ "$TOTAL_JOBS" -gt 0 ]; then
     # Check: any jobs using invalid agent IDs?
     INVALID=$(echo "$CRON_JSON" | node -e "
       const d = JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8'));
-      const valid = ['coder', 'writer'];
+      const valid = ['coder', 'writer', 'atom', 'clawpile', 'neurmarketing', 'resilientmarketing', 'clawmarketing', 'axon', 'matrix', 'beacon'];
       const bad = d.jobs.filter(j => j.agentId && !valid.includes(j.agentId));
       if (bad.length) { bad.forEach(j => console.log(j.name + ' → ' + j.agentId)); process.exit(1); }
     " 2>/dev/null)
     if [ $? -ne 0 ]; then
         fail "Cron jobs with INVALID agent IDs detected (will fall back to coder/OAuth):"
         echo "$INVALID" | while read line; do echo "        $line"; done
-        echo "      Fix: Valid agents are 'writer' (API key) or 'coder' (OAuth)"
+        echo "      Fix: Valid agent IDs are: writer, coder, atom, axon, matrix, beacon, clawpile, etc."
     else
         pass "All cron jobs use valid agent IDs"
     fi

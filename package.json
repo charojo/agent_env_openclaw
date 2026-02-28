@@ -1,0 +1,6 @@
+{
+  "name": "agent-env-root",
+  "dependencies": {
+    "zod": "^4.3.6"
+  }
+}

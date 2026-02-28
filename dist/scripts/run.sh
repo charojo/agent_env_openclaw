@@ -16,7 +16,7 @@ if [ ! -f .env ] || [ ! -f dist/configs/gateway.env ] || [ ! -d upstream/opencla
 fi
 
 # Ensure OpenClaw image exists, build if missing
-if ! docker images openclaw:latest --quiet | grep -q . ; then
+if ! docker images compose-gateway:latest --quiet | grep -q . ; then
     echo "⚠️ OpenClaw image missing, building now..."
     ./dist/scripts/build.sh
 fi
@@ -26,6 +26,21 @@ if docker compose version >/dev/null 2>&1; then
 else
     docker-compose -f dist/compose/docker-compose.yml up -d
 fi
+
+echo "⏳ Waiting for gateway to be healthy..."
+MAX_RETRIES=30
+COUNT=0
+while ! docker exec compose-gateway-1 openclaw gateway status 2>/dev/null | grep -q "RPC probe: ok"; do
+    sleep 2
+    COUNT=$((COUNT + 1))
+    if [ $COUNT -ge $MAX_RETRIES ]; then
+        echo "❌ Gateway failed to start within $((MAX_RETRIES * 2)) seconds."
+        docker logs compose-gateway-1 | tail -n 20
+        exit 1
+    fi
+    printf "."
+done
+echo " Ready!"
 
 echo "🧠 Warming up embedding models (sequentially to prevent race conditions)..."
 docker exec compose-gateway-1 openclaw memory index

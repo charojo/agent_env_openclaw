@@ -58,9 +58,16 @@ docker exec -u node "$CONTAINER" bash -c "
 
 echo "🔄 Re-initializing marketing feeds and cron jobs..."
 # Note: We run these on the host since they use npx/tsx and talk to Docker
-cd "$(dirname "$0")/../../upstream/openclaw_data/workspace-main/marketing/scripts"
-npx tsx sync-feeds.ts
-npx tsx sync-crons.ts
+cd "$(dirname "$0")/../../upstream/openclaw_data/workspace-main/scripts"
+
+if [ -f "sync-feeds.ts" ]; then
+    npx -y tsx sync-feeds.ts
+fi
+
+if [ -f "sync-crons.ts" ]; then
+    npx -y tsx sync-crons.ts
+fi
+
 
 echo "✨ All tools installed and synchronized!"
 docker exec -u node "$CONTAINER" bash -c "
