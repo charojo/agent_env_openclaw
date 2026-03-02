@@ -2,12 +2,15 @@
 set -e
 
 # OpenClaw Distribution Run Script
-# This script starts the distribution services.
+# This script starts all the project services (hosting and distribution).
 
-echo "🚀 Starting OpenClaw Distribution..."
+echo "🚀 Starting OpenClaw Environment..."
 
 # Ensure we are in the project root
 cd "$(dirname "$0")/../.."
+
+HOSTING_COMPOSE="upstream/openclaw_data/workspace-main/wave-incubator/hosting/docker-compose.yml"
+DIST_COMPOSE="dist/compose/docker-compose.yml"
 
 # Run bootstrap if configuration or data directory is missing
 if [ ! -f .env ] || [ ! -f dist/configs/gateway.env ] || [ ! -d upstream/openclaw_data ]; then
@@ -22,9 +25,19 @@ if ! docker images compose-gateway:latest --quiet | grep -q . ; then
 fi
 
 if docker compose version >/dev/null 2>&1; then
-    docker compose -f dist/compose/docker-compose.yml up -d
+    DC_CMD="docker compose"
 else
-    docker-compose -f dist/compose/docker-compose.yml up -d
+    DC_CMD="docker-compose"
+fi
+
+if [ -f "$HOSTING_COMPOSE" ]; then
+    echo "🏗️ Starting Hosting Services..."
+    $DC_CMD -f "$HOSTING_COMPOSE" up -d
+fi
+
+if [ -f "$DIST_COMPOSE" ]; then
+    echo "⚙️ Starting OpenClaw Distribution..."
+    $DC_CMD -f "$DIST_COMPOSE" up -d
 fi
 
 echo "⏳ Waiting for gateway to be healthy..."
@@ -64,14 +77,11 @@ echo "🔍 Running post-start validation..."
 ./dist/scripts/validate_agent_servers.sh
 
 echo ""
-echo "✅ OpenClaw is running and validated!"
+echo "✅ OpenClaw Environment is running and validated!"
 echo ""
 echo "📋 Summary:"
 echo "  Persisted (host volume): configs, auth tokens, workspaces"
 echo "  Reinstalled (container): Go, blogwatcher, summarize, cron jobs"
 echo ""
-if docker compose version >/dev/null 2>&1; then
-    echo "Check logs with 'docker compose -f dist/compose/docker-compose.yml logs -f'"
-else
-    echo "Check logs with 'docker-compose -f dist/compose/docker-compose.yml logs -f'"
-fi
+echo "Check distribution logs with '$DC_CMD -f dist/compose/docker-compose.yml logs -f'"
+echo "Check hosting logs with '$DC_CMD -f $HOSTING_COMPOSE logs -f'"
