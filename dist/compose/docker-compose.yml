@@ -15,13 +15,17 @@ services:
       - OPENCLAW_DROP_GID=1000
       - NVIDIA_DRIVER_CAPABILITIES=all
       - NVIDIA_VISIBLE_DEVICES=all
-      - OPENCLAW_GATEWAY_CONTROLUI_DANGEROUSLYALLOWHOSTHEADERORIGINFALLBACK=true
-    ports:
-      - "127.0.0.1:18789:18789"
+      - OPENCLAW_GATEWAY_CONTROLUI_DANGEROUSLYALLOWHOSTHEADERORIGINFALLBACK=false
+      - OPENCLAW_GATEWAY_CONTROLUI_ALLOWEDORIGINS=http://localhost:18789,http://127.0.0.1:18789
+      - NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
+    ports: 
+      - "18789:18789"
     volumes:
       - ../configs:/app/configs
       - ../../upstream/openclaw_data:/app/data
       - /var/run/docker.sock:/var/run/docker.sock
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
     restart: unless-stopped
     deploy:

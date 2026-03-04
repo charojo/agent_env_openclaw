@@ -4,10 +4,34 @@ description: Workflow for Antigravity to process marketing-orchestration tasks.
 
 // turbo-all
 
+## Context
+
+**Project layout:**
+- Marketing system: `upstream/openclaw_data/workspace-main/headwave-marketing/`
+- Antigravity tasks: `upstream/openclaw_data/workspace-main/tasks/antigravity-backlog.md`
+- Agents system: `upstream/openclaw_data/workspace-main/agents/`
+- Smart router plugin: `upstream/openclaw_data/workspace-main/plugins/smart-router/`
+- Cron orchestrator: `upstream/openclaw_data/workspace-main/headwave-marketing/cron/`
+- Scripts: `upstream/openclaw_data/workspace-main/headwave-marketing/scripts/`
+
+**Status convention:** `✅ Done | 🔲 Pending | ⏸️ Paused | 👀 BU Review | 💎 Human Review`
+
+**Key backlogs (check for Antigravity-assigned work):**
+- `headwave-marketing/backlog.md` — Main marketing backlog (1300+ lines)
+- `tasks/antigravity-backlog.md` — Antigravity-specific tasks
+- `head-office/backlog-P0.md` — Cross-team P0 items
+- `BLOCKS.md` — Active system blockers
+
+**Customers file:** `headwave-marketing/CUSTOMERS.md`
+
+---
+
 1. **Check Backlog and Design**:
-    - Read `upstream/openclaw_data/workspace-coder/marketing-orchestration/backlog.md` to identify the next high-priority task.
+    - Scan backlogs listed above for 🔲 items assigned to `antigravity`.
+    - Prioritize: P0 → P1 → P2 → revenue-generating → cost-saving.
     - **Crucial:** Identify the specific **Acceptance Criteria** for the task.
-    - Read `upstream/openclaw_data/workspace-coder/marketing-orchestration/DESIGN.md` for context.
+    - Read `upstream/openclaw_data/workspace-main/headwave-marketing/DESIGN.md` for architecture context.
+    - Check `BLOCKS.md` for items that may be unblocked by completed work.
 
 2. **Planning**:
     - Use @[/architecture-ade] for any architectural changes.
@@ -18,6 +42,9 @@ description: Workflow for Antigravity to process marketing-orchestration tasks.
 3. **Implementation**:
     - Implement the task as specified in the plan.
     - Ensure all code is clean, documented, and follows project standards.
+    - Use `type: "module"` (ESM) for new scripts — the project uses ESM imports.
+    - CJS files (`.cjs`) use `require()` — respect existing format.
+    - Test framework: `vitest` (config at `headwave-marketing/vitest.config.ts`).
 
 4. **Testing and Validation**:
     - Verify the implementation with automated tests (unit/e2e).
@@ -25,7 +52,9 @@ description: Workflow for Antigravity to process marketing-orchestration tasks.
     - Perform manual verification if needed.
 
 5. **Finalize and Document**:
-    - **Backlog**: Mark all **Acceptance Criteria** as checked `[x]` and the task as complete in `backlog.md`.
-    - **Design Specs**: Update `DESIGN.md`. Convert any implementation snippets into proper file references. Ensure the architecture sections reflect the new state.
-    - **Documentation**: Update any other relevant docs (e.g., `README.md`, `sources.md`) to ensure they stay in sync with the implementation.
+    - **Backlog**: Mark heading with ✅, add `**Completed:**` date and `**Assignee:** antigravity` lines.
+    - **Design Specs**: Update `DESIGN.md`. Convert any implementation snippets into proper file references.
+    - **P0 Backlogs**: If work unblocks items in other P0 backlogs, update those too.
+    - **BLOCKS**: If work resolves a blocker, move to Resolved section.
+    - **Documentation**: Update any other relevant docs to stay in sync.
     - **Commit**: Use @[/commit_ade] to commit changes.

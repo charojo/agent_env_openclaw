@@ -13,10 +13,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     procps \
     file \
-    libvulkan1 \
-    mesa-vulkan-drivers \
-    nvidia-cuda-toolkit \
-    cmake \
     && rm -rf /var/lib/apt/lists/*
 
 # Prepare Homebrew directory
@@ -55,18 +51,10 @@ USER node
 # Ensure git config works by setting HOME if not set
 ENV HOME=/home/node
 ENV CI=true
-ENV CUDA_DOCKER_ARCH=all
-ENV CMAKE_ARGS="-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75"
-ENV CUDAARCHS="75"
-ENV PATH="/usr/local/cuda/bin:${PATH}"
 RUN pnpm install --frozen-lockfile
 RUN pnpm build && pnpm ui:build
 # Create build stamp to prevent runtime builds
 RUN echo "{\"builtAt\":$(date +%s%3N),\"head\":null}" > dist/.buildstamp
-# Download/build node-llama-cpp with CUDA support
-# Force build break to ensure env vars are fresh
-RUN date
-RUN npx node-llama-cpp source download --gpu cuda
 
 # Create data directory
 RUN mkdir -p /app/data

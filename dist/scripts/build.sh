@@ -30,18 +30,22 @@ fi
 
 # Install marketing workspace dependencies if present
 if [ -d upstream/openclaw_data/workspace-main/marketing ]; then
-    echo "📦 Installing marketing workspace dependencies..."
-    cd upstream/openclaw_data/workspace-main/marketing && npm install && cd - >/dev/null
+    if [ ! -d upstream/openclaw_data/workspace-main/marketing/node_modules ] || [ upstream/openclaw_data/workspace-main/marketing/package.json -nt upstream/openclaw_data/workspace-main/marketing/node_modules ]; then
+        echo "📦 Installing marketing workspace dependencies..."
+        cd upstream/openclaw_data/workspace-main/marketing && npm install && cd - >/dev/null
+    else
+        echo "⏭️  Skipping marketing workspace dependencies (up to date)."
+    fi
 fi
 
 echo "⚙️  Building Docker images (gateway)..."
 docker build --progress plain -f dist/Dockerfile.source -t compose-gateway:latest .
 echo "✅ Build complete."
 
-# Check if we should skip onboarding (not a TTY or explicitly requested)
-if [ "$1" == "--no-onboard" ] || [ ! -t 0 ]; then
-    echo "⏭️  Skipping interactive onboarding."
-else
+# Check if we should do onboarding (has a TTY and --onboard is passed)
+if [ "$1" == "--onboard" ] && [ -t 0 ]; then
     echo "🚀 Starting OpenClaw interactively..."
     $DOCKER_COMPOSE_CMD -f dist/compose/docker-compose.yml run --rm gateway openclaw onboard
+else
+    echo "⏭️  Skipping interactive onboarding."
 fi
