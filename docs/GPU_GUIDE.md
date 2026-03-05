@@ -4,7 +4,7 @@ This guide explains how to manage and monitor GPUs for use with vLLM in this pro
 
 ## Monitoring NVIDIA GPU VRAM
 
-The `scripts/monitor.sh` script now automatically includes NVIDIA VRAM usage. You can also monitor it manually using:
+The `dist/scripts/monitor.sh` script now automatically includes NVIDIA VRAM usage. You can also monitor it manually using:
 
 ```bash
 nvidia-smi -l 1

@@ -1,0 +1,33 @@
+graph LR
+    subgraph Windows_Host ["Windows 11 (MSI Laptop)"]
+        direction LR
+        User((Charlie)) --> IDE[VS Code / Antigravity]
+        
+        subgraph WSL2_Ubuntu ["WSL2 (Ubuntu Host)"]
+            direction TB
+            RunScript[run.sh / stop.sh]
+            Ollama[Ollama Service]
+            WSL_Proc[Zombie Node PIDs]
+            
+            subgraph Docker_Engine ["Docker Container Engine"]
+                direction LR
+                subgraph Gateway_Stack ["Gateway Compose"]
+                    GW[Gateway Container]
+                end
+                subgraph Hosting_Stack ["Hosting Compose"]
+                    Web[Web/DB/Proxy Containers]
+                end
+                DB[(App Data Volume)]
+            end
+        end
+    end
+
+    %% Network & Controls
+    IDE -- "Port 18789" --> GW
+    WSL_Proc -. "X Blocked X" .-> GW
+    RunScript -- "Cleanup Zombies" --> WSL_Proc
+    GW -- "localhost:11434" --> Ollama
+    
+    %% Storage
+    GW -- "RW" ---> DB
+    Web -- "RO" ---> DB

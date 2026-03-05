@@ -19,7 +19,12 @@ Thumbs.db
 
 # Logs
 *.log
+*.csv
 logs/
+
+# Caches
+.pytest_cache/
+.ruff_cache/
 
 # Environment
 .env

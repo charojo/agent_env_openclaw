@@ -12,6 +12,19 @@ cd "$(dirname "$0")/../.."
 HOSTING_COMPOSE="upstream/openclaw_data/workspace-main/wave-incubator/hosting/docker-compose.yml"
 DIST_COMPOSE="dist/compose/docker-compose.yml"
 
+# Handle arguments
+CHECK_KEYS=false
+RUN_VALIDATE=false
+for arg in "$@"; do
+    case $arg in
+        --keys) CHECK_KEYS=true ;;
+        --validate) RUN_VALIDATE=true ;;
+    esac
+done
+
+echo "🧹 Running Pre-flight Cleanup..."
+./dist/scripts/stop.sh
+
 # Run bootstrap if configuration or data directory is missing
 if [ ! -f .env ] || [ ! -f dist/configs/gateway.env ] || [ ! -d upstream/openclaw_data ]; then
     echo "⚠️ Configuration or data directory missing, running bootstrap first..."
@@ -32,7 +45,8 @@ fi
 
 if [ -f "$HOSTING_COMPOSE" ]; then
     echo "🏗️ Starting Hosting Services..."
-    $DC_CMD -f "$HOSTING_COMPOSE" up -d
+    # Make hosting non-blocking and clean up orphans from archived/commented services
+    $DC_CMD -f "$HOSTING_COMPOSE" up -d --remove-orphans || echo "⚠️ Warning: Hosting services failed to start, skipping..."
 fi
 
 if [ -f "$DIST_COMPOSE" ]; then
@@ -41,45 +55,47 @@ if [ -f "$DIST_COMPOSE" ]; then
 fi
 
 echo "⏳ Waiting for gateway to be healthy..."
-MAX_RETRIES=30
+MAX_RETRIES=60
 COUNT=0
+# Standard optimization: check every 0.5s instead of 2s
 while ! docker exec compose-gateway-1 openclaw gateway status 2>/dev/null | grep -q "RPC probe: ok"; do
-    sleep 2
+    sleep 0.5
     COUNT=$((COUNT + 1))
     if [ $COUNT -ge $MAX_RETRIES ]; then
-        echo "❌ Gateway failed to start within $((MAX_RETRIES * 2)) seconds."
+        echo "❌ Gateway failed to start within $((MAX_RETRIES / 2)) seconds."
         docker logs compose-gateway-1 | tail -n 20
         exit 1
     fi
-    printf "."
+    if (( COUNT % 4 == 0 )); then printf "."; fi
 done
 echo " Ready!"
 
-echo "🧠 Warming up embedding models (sequentially to prevent race conditions)..."
-docker exec compose-gateway-1 openclaw memory index
+# Standard optimization: Serializing non-critical setup in a background subshell
+# This prevents RAM spikes caused by concurrent background tasks on a 16GB system
+echo "🧠 Warming up embedding models and finalizing tools sequentially in background..."
+(
+  docker exec compose-gateway-1 bash -c "openclaw memory index > /proc/1/fd/1 2>&1"
+  ./dist/scripts/setup-marketing-tools.sh
+) &
 
-echo "🛠️ Ensuring marketing tools are installed..."
-./dist/scripts/setup-marketing-tools.sh
+if [ "$CHECK_KEYS" = true ]; then
+    echo ""
+    echo "� Probing API keys and OAuth status..."
+    # Reuse parts of validate_agent_servers for key checks
+    docker exec compose-gateway-1 openclaw models status --probe --probe-provider minimax
+    docker exec compose-gateway-1 openclaw models status --probe --probe-provider minimax-portal
+fi
 
-# Check for Minimax OAuth status and print reminder if needed
-if docker exec compose-gateway-1 command -v openclaw &> /dev/null; then
-    AUTH_STATUS=$(docker exec compose-gateway-1 openclaw models status --json | jq -r '.profiles.providers[] | select(.provider=="minimax-portal") | .status' 2>/dev/null)
-    if [ "$AUTH_STATUS" != "ok" ]; then
-        echo ""
-        echo "⚠️  Minimax Coding Agent (OAuth) is NOT authorized."
-        echo "👉 Run: docker exec -it compose-gateway-1 openclaw models auth login --profile minimax-portal:default"
-        echo ""
-    fi
+if [ "$RUN_VALIDATE" = true ]; then
+    echo ""
+    echo "🔍 Running full post-start validation..."
+    ./dist/scripts/validate_agent_servers.sh
 fi
 
 echo ""
-echo "🔍 Running post-start validation..."
-./dist/scripts/validate_agent_servers.sh
-
+echo "✅ OpenClaw Environment is running!"
 echo ""
-echo "✅ OpenClaw Environment is running and validated!"
-echo ""
-echo "📋 Summary:"
+echo "📋 Summary (background tasks may still be finalizing):"
 echo "  Persisted (host volume): configs, auth tokens, workspaces"
 echo "  Reinstalled (container): Go, blogwatcher, summarize, cron jobs"
 echo ""

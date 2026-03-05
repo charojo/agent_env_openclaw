@@ -3,7 +3,7 @@
 # This script wraps the workflow-engine.ts in the marketing workspace.
 
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
-PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+PROJECT_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
 MARKETING_DIR="$PROJECT_ROOT/upstream/openclaw_data/workspace-main/marketing"
 
 if [ ! -d "$MARKETING_DIR" ]; then

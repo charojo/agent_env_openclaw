@@ -37,13 +37,13 @@ CURRENT_BACKUP_WEB=""
 if grep -q "proxy_pass http://website-green-app:3000;" "$NGINX_CONF"; then
     CURRENT_LIVE_WEB="website-green-app"
     CURRENT_BACKUP_WEB="website-blue-app"
-    LIVE_DIR="upstream/openclaw_data/workspace-main/web-platform-ceo/website_green"
-    BACKUP_DIR="upstream/openclaw_data/workspace-main/web-platform-ceo/website_blue"
+    LIVE_DIR="upstream/openclaw_data/workspace-main/matrix-web/projects/website_green"
+    BACKUP_DIR="upstream/openclaw_data/workspace-main/matrix-web/projects/website_blue"
 else
     CURRENT_LIVE_WEB="website-blue-app"
     CURRENT_BACKUP_WEB="website-green-app"
-    LIVE_DIR="upstream/openclaw_data/workspace-main/web-platform-ceo/website_blue"
-    BACKUP_DIR="upstream/openclaw_data/workspace-main/web-platform-ceo/website_green"
+    LIVE_DIR="upstream/openclaw_data/workspace-main/matrix-web/projects/website_blue"
+    BACKUP_DIR="upstream/openclaw_data/workspace-main/matrix-web/projects/website_green"
 fi
 
 echo "📊 Current state: LIVE is [$CURRENT_LIVE_WEB], STAGING (Backup) is [$CURRENT_BACKUP_WEB]"

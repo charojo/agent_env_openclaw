@@ -1,6 +1,12 @@
-FROM node:22-bookworm
+ARG GO_VERSION=1.24.0
+ARG PNPM_VERSION=latest
 
-# Install dependencies
+# Stage 1: Tools Base - Stable environment with Go, pnpm, blogwatcher, and Homebrew
+FROM node:22-bookworm-slim AS tools-base
+ARG GO_VERSION
+ARG PNPM_VERSION
+
+# Install system dependencies
 RUN sed -i 's/main/main contrib non-free/g' /etc/apt/sources.list.d/debian.sources || sed -i 's/main/main contrib non-free/g' /etc/apt/sources.list
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
@@ -8,70 +14,112 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     ffmpeg \
     jq \
-    python3 \
-    python3-pip \
-    build-essential \
     procps \
     file \
+    python3 \
     && rm -rf /var/lib/apt/lists/*
 
-# Prepare Homebrew directory
-RUN mkdir -p /home/linuxbrew/.linuxbrew && chown -R node:node /home/linuxbrew/.linuxbrew
+# Install Docker CLI (required for marketing sync scripts accessing /var/run/docker.sock)
+RUN curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.5.1.tgz | \
+    tar -xzC /usr/local/bin --strip-components=1 docker/docker
 
-# Install Homebrew as node user
-USER node
+# Fix Node.js user UID/GID to match standard WSL (1000:1000)
+RUN usermod -u 1000 node && groupmod -g 1000 node || true
+
+# Install Go
+RUN curl -sSL --retry 5 https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz -o /tmp/go.tar.gz && \
+    rm -rf /usr/local/go && tar -C /usr/local -xzf /tmp/go.tar.gz && \
+    rm /tmp/go.tar.gz && \
+    ln -sf /usr/local/go/bin/go /usr/local/bin/go
+
+# Install pnpm via corepack and configure global paths
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
+ENV PNPM_HOME="/home/node/.local/share/pnpm"
+ENV NPM_CONFIG_PREFIX="/home/node/.npm-global"
+ENV HOMEBREW_PREFIX="/home/linuxbrew/.linuxbrew"
+ENV PATH="${HOMEBREW_PREFIX}/bin:${HOMEBREW_PREFIX}/sbin:${PNPM_HOME}:${NPM_CONFIG_PREFIX}/bin:/usr/local/go/bin:/home/node/go/bin:${PATH}"
+RUN mkdir -p "${PNPM_HOME}" "${NPM_CONFIG_PREFIX}" && chown -R 1000:1000 "${PNPM_HOME}" "${NPM_CONFIG_PREFIX}"
+
+# Install stable runtime tools as node user to avoid npx overhead
+USER 1000
+RUN go install github.com/Hyaxia/blogwatcher/cmd/blogwatcher@latest && \
+    npm install -g tsx summarize
+USER root
+
+# Prepare Homebrew directory in the base stage for maximum caching
+RUN mkdir -p /home/linuxbrew/.linuxbrew && chown -R 1000:1000 /home/linuxbrew/.linuxbrew
+USER 1000
 RUN git config --global http.postBuffer 524288000 && \
     NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-ENV PATH="/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:${PATH}"
-
-# Switch back to root for the remaining setup
 USER root
+
+
+# Stage 2: Builder - Heavy dependencies for compilation
+FROM node:22-bookworm AS builder
+
+# Install build dependencies
+RUN sed -i 's/main/main contrib non-free/g' /etc/apt/sources.list.d/debian.sources || sed -i 's/main/main contrib non-free/g' /etc/apt/sources.list
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
 
 # Install pnpm via corepack
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
-# Configure pnpm global bin directory for runtime skill installs
-ENV PNPM_HOME="/home/node/.local/share/pnpm"
-ENV PATH="${PNPM_HOME}:${PATH}"
-RUN mkdir -p "${PNPM_HOME}"
-
-# Configure npm global prefix so non-root user can run npm install -g
-ENV NPM_CONFIG_PREFIX="/home/node/.npm-global"
-ENV PATH="${NPM_CONFIG_PREFIX}/bin:${PATH}"
-RUN mkdir -p "${NPM_CONFIG_PREFIX}"
-
 WORKDIR /app
 
-# Copy source code
-COPY upstream/openclaw /app
-RUN chown -R node:node /app
+# Hardening: Explicitly allow critical build scripts to prevent runtime missing-binary errors
+# We use a specific list which is safer for pnpm 10.x than setting it to 'false'
+RUN pnpm config set only-built-dependencies "@discordjs/opus,@matrix-org/matrix-sdk-crypto-nodejs,@whiskeysockets/baileys,esbuild,koffi,node-llama-cpp,protobufjs,sharp"
 
-# Install dependencies and build
-USER node
-# Ensure git config works by setting HOME if not set
-ENV HOME=/home/node
+# Copy ONLY the lockfile and package files first to prime the cache
+COPY upstream/openclaw/package.json upstream/openclaw/pnpm-lock.yaml upstream/openclaw/pnpm-workspace.yaml ./
+# If there are sub-packages, they might need to be copied too. 
+# But let's try a simpler approach since OpenClaw is a workspace.
+
+# Copy the rest of the source code (necessary for workspace installs)
+COPY upstream/openclaw ./
+
+# Install dependencies and build. Use the cache mount for the pnpm store.
 ENV CI=true
-RUN pnpm install --frozen-lockfile
-RUN pnpm build && pnpm ui:build
+RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile && \
+    pnpm build && pnpm ui:build
+
 # Create build stamp to prevent runtime builds
 RUN echo "{\"builtAt\":$(date +%s%3N),\"head\":null}" > dist/.buildstamp
 
-# Create data directory
-RUN mkdir -p /app/data
 
-# Switch back to root to create global wrapper
-USER root
-RUN echo '#!/bin/sh\nexec node /app/scripts/run-node.mjs "$@"' > /usr/local/bin/openclaw && chmod +x /usr/local/bin/openclaw
+# Stage 3: Runner - Lightweight runtime environment
+FROM tools-base AS runner
 
-# Final user (commented out to allow root bootstrap)
-USER node
+WORKDIR /app
 
-# Environment variables
+# Copy only necessary files from builder
+COPY --from=builder --chown=1000:1000 /app /app
+
+# Create data directory with correct ownership
+RUN mkdir -p /app/data && chown -R 1000:1000 /app/data
+
+# Create global wrapper with explicitly enforced memory limit
+RUN echo '#!/bin/sh\nexec node --max-old-space-size=6144 /app/scripts/run-node.mjs "$@"' > /usr/local/bin/openclaw && chmod +x /usr/local/bin/openclaw
+
+# Final runtime configuration
+USER 1000
+
 ENV OPENCLAW_DATA_DIR=/app/data
 ENV LOG_LEVEL=debug
+ENV HOME=/home/node
+ENV GOPATH=/home/node/go
+ENV HOMEBREW_PREFIX="/home/linuxbrew/.linuxbrew"
+ENV PATH="${HOMEBREW_PREFIX}/bin:${HOMEBREW_PREFIX}/sbin:/usr/local/go/bin:/home/node/go/bin:${PATH}"
 
-# Expose port
+# Healthcheck to prevent zombie processes
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
+    CMD curl -f http://localhost:18789/health || exit 1
+
 EXPOSE 18789
 
-# Start command
-CMD ["node", "scripts/run-node.mjs", "gateway", "--allow-unconfigured", "--bind", "lan", "--port", "18789"]
+# Start command with memory limit
+CMD ["node", "--max-old-space-size=6144", "scripts/run-node.mjs", "gateway", "--allow-unconfigured", "--bind", "lan", "--port", "18789"]

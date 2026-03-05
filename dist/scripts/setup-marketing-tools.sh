@@ -12,43 +12,29 @@ if ! docker ps | grep -q "$CONTAINER"; then
     exit 1
 fi
 
-echo "🚀 Installing Go $GO_VERSION..."
-docker exec -u root "$CONTAINER" bash -c "
+echo "🔍 Verifying Go installation..."
+docker exec -u node "$CONTAINER" bash -c "
     if ! go version 2>/dev/null | grep -q 'go1.24'; then
-        echo '📥 Downloading Go $GO_VERSION...'
-        curl -sSL -o /tmp/$GO_TAR https://go.dev/dl/$GO_TAR
-        echo '📦 Extracting Go...'
-        rm -rf /usr/local/go && tar -C /usr/local -xzf /tmp/$GO_TAR
-        rm /tmp/$GO_TAR
-        ln -sf /usr/local/go/bin/go /usr/local/bin/go
-        echo '✅ Go $GO_VERSION installed.'
+        echo '❌ Go 1.24 NOT found in container. Please rebuild with build.sh'
+        exit 1
     else
-        echo '✅ Go 1.24 is already installed.'
+        echo '✅ Go 1.24 is available.'
     fi
 "
 
-echo "🔧 Fixing permissions for node user..."
-docker exec -u root "$CONTAINER" bash -c "
-    mkdir -p /home/node/.cache /home/node/go
-    chown -R node:node /home/node/.cache /home/node/go
-"
-
-echo "📰 Installing blogwatcher..."
+echo "📰 Verifying blogwatcher..."
 docker exec -u node "$CONTAINER" bash -c "
-    export GOPATH=\$HOME/go
-    export PATH=\$PATH:/usr/local/go/bin:\$GOPATH/bin
     if ! command -v blogwatcher &> /dev/null; then
-        echo '📥 Installing blogwatcher via go install...'
-        go install github.com/Hyaxia/blogwatcher/cmd/blogwatcher@latest
-        echo '✅ blogwatcher installed.'
+        echo '❌ blogwatcher NOT found in container. Please rebuild with build.sh'
+        exit 1
     else
-        echo '✅ blogwatcher is already installed.'
+        echo '✅ blogwatcher is available.'
     fi
 "
 
 echo "🧾 Ensuring summarize is available..."
 docker exec -u node "$CONTAINER" bash -c "
-    if ! npx summarize --version &> /dev/null; then
+    if ! command -v summarize &> /dev/null; then
         echo '❌ summarize not found in container. Please rebuild with build.sh'
         exit 1
     else
@@ -57,22 +43,22 @@ docker exec -u node "$CONTAINER" bash -c "
 "
 
 echo "🔄 Re-initializing marketing feeds and cron jobs..."
-# Note: We run these on the host since they use npx/tsx and talk to Docker
-cd "$(dirname "$0")/../../upstream/openclaw_data/workspace-main/scripts"
-
-if [ -f "sync-feeds.ts" ]; then
-    npx -y tsx sync-feeds.ts
-fi
-
-if [ -f "sync-crons.ts" ]; then
-    npx -y tsx sync-crons.ts
-fi
+# The scripts are executed securely inside the container to prevent host-side RAM spikes
+# We use the pre-installed 'tsx' command instead of 'npx' for speed and hermeticity
+docker exec -u node "$CONTAINER" bash -c "
+    cd /app/data/workspace-main/scripts
+    if [ -f 'sync-feeds.ts' ]; then
+        tsx sync-feeds.ts
+    fi
+    if [ -f 'sync-crons.ts' ]; then
+        tsx sync-crons.ts
+    fi
+"
 
 
 echo "✨ All tools installed and synchronized!"
 docker exec -u node "$CONTAINER" bash -c "
-    export PATH=\$PATH:/usr/local/go/bin:/home/node/go/bin
     go version
-    npx summarize --version
+    tsx --version
 "
 echo "💡 Note: Tools and configurations are persistent across container restarts."

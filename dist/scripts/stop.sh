@@ -25,7 +25,17 @@ fi
 
 if [ -f "$HOSTING_COMPOSE" ]; then
     echo "⏹️ Stopping Hosting Services..."
-    $DC_CMD -f "$HOSTING_COMPOSE" down
+    $DC_CMD -f "$HOSTING_COMPOSE" down --remove-orphans || true
 fi
 
-echo "✅ All services stopped cleanly!"
+echo "🧹 Cleaning up Zombie Node Processes on WSL2 Mirrored Ports..."
+# Find any processes (usually Node.js instances left over from failures) holding the critical gateway ports
+for PORT in 18789 18791 18792; do
+    PIDS=$(lsof -t -i:$PORT 2>/dev/null || true)
+    if [ ! -z "$PIDS" ]; then
+        echo "  ⚠️ Found zombie process(es) holding port $PORT (PIDs: $PIDS). Terminating..."
+        kill -9 $PIDS 2>/dev/null || true
+    fi
+done
+
+echo "✅ All services stopped and ports cleared cleanly!"

@@ -1,9 +1,9 @@
 #!/bin/bash
 ## @DOC Provide access to the blogwatcher CLI running inside the compose-gateway-1 container
-# Usage: ./scripts/blogwatcher.sh <command> <args>
+# Usage: ./dist/scripts/blogwatcher.sh <command> <args>
 
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
-PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+PROJECT_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
 COMPOSE_FILE="$PROJECT_ROOT/dist/compose/docker-compose.yml"
 
 if [ ! -f "$COMPOSE_FILE" ]; then

@@ -1,0 +1,7 @@
+graph TD
+    User([External User]) -->|DNS: myheadwave.com| CF[Cloudflare Edge]
+    CF -->|Secure Tunnel| ClfD[cloudflared container]
+    ClfD -->|HTTP/SMTP| Nginx[NGINX Router]
+    Nginx -->|Proxy| Maddy[Maddy Mail Server]
+    Maddy -->|Relay Out| SES[SMTP Relay Provider]
+    SES -->|Deliver| Recipient([Recipient Inbox])

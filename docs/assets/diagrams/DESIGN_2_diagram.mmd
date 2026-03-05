@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant C as Cron Job
+    participant I as index.js
+    participant H as Handlers
+    participant V as validator.ts
+    participant Q as review-queue.js
+    participant Head as Head (Manual)
+    participant A as approval-handler.js
+
+    C->>I: run(taskType)
+    I->>H: scanSources()
+    H-->>I: Raw Content
+    I->>V: validate(content)
+    V-->>I: Grade / Feedback
+    I->>Q: addToQueue(staged_item)
+    
+    Note over Head,A: Later...
+    Head->>A: approve(itemId)
+    A->>Q: updateStatus(approved)
+    A->>I: postToChannel()

@@ -1,0 +1,36 @@
+graph TD
+    subgraph Cron["Cron System"]
+        Index["index.js"]
+        Loader["customer-loader.js"]
+        Gen["content-generator.js"]
+        Queue["review-queue.js"]
+        Approve["approval-handler.js"]
+    end
+
+    subgraph Governance["Governance"]
+        Validator["validator.ts"]
+    end
+
+    subgraph Handlers["Handlers"]
+        RSS["rss-scanner.js"]
+        Scraper["web-scraper.js"]
+        Search["search-monitor.js"]
+    end
+
+    subgraph External["External"]
+        Sources["RSS/Web/Search API"]
+        Discord["Discord Channels"]
+    end
+
+    Index --> Loader
+    Index --> Gen
+    Gen --> RSS
+    Gen --> Scraper
+    Gen --> Search
+    RSS & Scraper & Search --> Sources
+
+    Index --> Validator
+    Index --> Queue
+    
+    Approve --> Queue
+    Approve --> Discord

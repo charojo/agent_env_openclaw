@@ -77,39 +77,27 @@ fi
 section "6. Cron Jobs"
 # -----------------------------------------------------------
 CRON_JSON=$(docker exec "$CONTAINER" openclaw cron list --json 2>/dev/null)
-TOTAL_JOBS=$(echo "$CRON_JSON" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(d.jobs.length);" 2>/dev/null || echo "0")
+TOTAL_JOBS=$(echo "$CRON_JSON" | jq -r '.jobs | length' 2>/dev/null || echo "0")
 
 if [ "$TOTAL_JOBS" -gt 0 ]; then
     pass "$TOTAL_JOBS cron job(s) registered"
 
     # Show breakdown by agent
-    echo "$CRON_JSON" | node -e "
-      const d = JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8'));
-      const byAgent = {};
-      d.jobs.forEach(j => {
-        const key = j.agentId || 'default';
-        if (!byAgent[key]) byAgent[key] = [];
-        byAgent[key].push({ name: j.name, enabled: j.enabled });
-      });
-      for (const [agent, jobs] of Object.entries(byAgent)) {
-        const authType = ['writer', 'neurmarketing', 'resilientmarketing', 'clawmarketing', 'axon', 'matrix', 'beacon'].includes(agent) ? 'API key' : 
-                         (['coder', 'atom', 'clawpile'].includes(agent) ? 'OAuth' : 'unknown');
-        console.log('      Agent: ' + agent + ' (' + authType + ')');
-        jobs.forEach(j => {
-          const status = j.enabled ? '✅' : '⏸️';
-          console.log('        ' + status + ' ' + j.name);
-        });
-      }
-    " 2>/dev/null
+    echo "$CRON_JSON" | jq -r '
+      .jobs | group_by(.agentId // "default") | .[] | 
+      (.[0].agentId // "default") as $agent |
+      (["writer", "neurmarketing", "resmarketing", "clawmarketing", "axon", "matrix", "beacon"] | contains([$agent])) as $isApi |
+      (["coder", "atom", "clawpile"] | contains([$agent])) as $isOauth |
+      "      Agent: \($agent) (" + (if $isApi then "API key" elif $isOauth then "OAuth" else "unknown" end) + ")",
+      (.[] | "        " + (if .enabled then "✅" else "⏸️" end) + " \(.name)")
+    ' 2>/dev/null
 
     # Check: any jobs using invalid agent IDs?
-    INVALID=$(echo "$CRON_JSON" | node -e "
-      const d = JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8'));
-      const valid = ['coder', 'writer', 'atom', 'clawpile', 'neurmarketing', 'resilientmarketing', 'clawmarketing', 'axon', 'matrix', 'beacon'];
-      const bad = d.jobs.filter(j => j.agentId && !valid.includes(j.agentId));
-      if (bad.length) { bad.forEach(j => console.log(j.name + ' → ' + j.agentId)); process.exit(1); }
-    " 2>/dev/null)
-    if [ $? -ne 0 ]; then
+    INVALID=$(echo "$CRON_JSON" | jq -r '
+      .jobs | .[] | select(.agentId and (["coder", "writer", "atom", "clawpile", "neurmarketing", "resmarketing", "clawmarketing", "axon", "matrix", "beacon"] | contains([.agentId]) | not)) |
+      "\(.name) → \(.agentId)"
+    ' 2>/dev/null)
+    if [ -n "$INVALID" ]; then
         fail "Cron jobs with INVALID agent IDs detected (will fall back to coder/OAuth):"
         echo "$INVALID" | while read line; do echo "        $line"; done
         echo "      Fix: Valid agent IDs are: writer, coder, atom, axon, matrix, beacon, clawpile, etc."

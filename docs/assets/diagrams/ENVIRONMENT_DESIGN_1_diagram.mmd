@@ -1,0 +1,19 @@
+graph TD
+    subgraph Physical_RAM [Total Physical RAM: 16GB]
+        Win[Windows OS/IDE: 6GB]
+        WSL_Phys["vmmemWSL (WSL2 RAM): 10GB"]
+    end
+    
+    subgraph WSL_Virtual [WSL2 Virtual Address Space: 20GB]
+        WSL_Phys
+        Swap[(10GB Swap File)]
+    end
+
+    subgraph Memory_Usage [WSL2 Resident Memory]
+        A[Antigravity Session: 3GB]
+        B[Docker Gateway: 3GB]
+        C[Ollama / Host: 3GB]
+    end
+
+    Memory_Usage --> WSL_Phys
+    Memory_Usage -- "OOM Safety Net" --> Swap

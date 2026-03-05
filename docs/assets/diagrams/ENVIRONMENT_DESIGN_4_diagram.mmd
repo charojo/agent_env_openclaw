@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant U as User
+    participant R as run.sh
+    participant D as Docker Engine (Gateway)
+    participant SM as setup-marketing-tools.sh
+
+    U->>R: Execute ./run.sh
+    
+    rect rgb(20,50,20)
+        Note over R,D: 1. Start Services
+        R->>D: docker compose up -d (Hosting & Gateway)
+    end
+    
+    rect rgb(20,20,50)
+        Note over R,D: 2. Core Health Validation
+        R->>D: Poll 'RPC probe: ok'
+        
+        Note over R,SM: 3. Sequential Initialization (Stability)
+        R->>D: Trigger Memory Index (Wait...)
+        Note right of D: Node Heap Limit applied (6GB)
+        R->>SM: Trigger Marketing Tool Setup
+        SM->>D: Execute scripts INSIDE container (Zero-Network)
+    end

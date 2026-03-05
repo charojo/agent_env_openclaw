@@ -1,0 +1,13 @@
+graph TD
+    subgraph Stage_1 [Stage 1: tools-base]
+        A["Stable Toolset (Cached)"] --> B[Go 1.24 / pnpm / Brew]
+    end
+    subgraph Stage_2 [Stage 2: builder]
+        C["Source Build"] --> D["pnpm install (Cache Mount)"]
+        D --> E[Compiled App Artifacts]
+    end
+    subgraph Stage_3 [Stage 3: runner]
+        B --> F[Inherit Base]
+        E --> G[Copy Artifacts]
+        G --> H[6GB V8 Memory Wrapper]
+    end

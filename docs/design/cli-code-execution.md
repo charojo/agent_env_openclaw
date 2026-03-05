@@ -33,7 +33,7 @@ There are two main approaches:
 - **Cons**: Agent can access Gateway internals, environment variables, etc. Only suitable for trusted agents/local dev.
 
 ### 3. CLI Integration
-The user interacts via `scripts/openclaw.sh agent ...`.
+The user interacts via `dist/scripts/openclaw.sh agent ...`.
 The `vllm-agent` (or any agent) needs to have this tool enabled in its config (`openclaw.json` or agent-specific config).
 
 ## Proposed Implementation Steps
@@ -47,7 +47,7 @@ The `vllm-agent` (or any agent) needs to have this tool enabled in its config (`
 
 **User Prompt:**
 ```bash
-./scripts/openclaw.sh agent --agent vllm-agent --message "Write a script to calculate the first 100 fibonacci numbers and verify the 100th one."
+./dist/scripts/openclaw.sh agent --agent vllm-agent --message "Write a script to calculate the first 100 fibonacci numbers and verify the 100th one."
 ```
 
 **Agent Action:**

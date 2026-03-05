@@ -20,6 +20,8 @@ services:
       - NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
     ports: 
       - "18789:18789"
+      - "18791:18791"
+      - "18792:18792"
     volumes:
       - ../configs:/app/configs
       - ../../upstream/openclaw_data:/app/data
@@ -35,4 +37,4 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
-    command: node scripts/run-node.mjs gateway --allow-unconfigured --bind lan --port 18789
+    command: node --max-old-space-size=6144 scripts/run-node.mjs gateway --allow-unconfigured --bind lan --port 18789
