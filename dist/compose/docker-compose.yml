@@ -1,5 +1,6 @@
 services:
   gateway:
+    init: true
     image: compose-gateway:latest
     build:
       context: ../..
@@ -18,7 +19,7 @@ services:
       - OPENCLAW_GATEWAY_CONTROLUI_DANGEROUSLYALLOWHOSTHEADERORIGINFALLBACK=false
       - OPENCLAW_GATEWAY_CONTROLUI_ALLOWEDORIGINS=http://localhost:18789,http://127.0.0.1:18789
       - NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
-    ports: 
+    ports:
       - "18789:18789"
       - "18791:18791"
       - "18792:18792"
@@ -36,5 +37,5 @@ services:
           devices:
             - driver: nvidia
               count: 1
-              capabilities: [gpu]
+              capabilities: [ gpu ]
     command: node --max-old-space-size=6144 scripts/run-node.mjs gateway --allow-unconfigured --bind lan --port 18789
