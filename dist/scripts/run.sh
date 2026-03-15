@@ -73,10 +73,11 @@ echo " Ready!"
 # Standard optimization: Serializing non-critical setup in a background subshell
 # This prevents RAM spikes caused by concurrent background tasks on a 16GB system
 echo "🧠 Warming up embedding models and finalizing tools sequentially in background..."
-(
-  docker exec compose-gateway-1 bash -c "openclaw memory index > /proc/1/fd/1 2>&1"
-  ./dist/scripts/setup-marketing-tools.sh
-) &
+nohup bash -c 'docker exec compose-gateway-1 bash -c "openclaw memory index > /proc/1/fd/1 2>&1" && ./dist/scripts/setup-marketing-tools.sh' > /home/chacker/warmup.log 2>&1 &
+#(
+#  docker exec compose-gateway-1 bash -c "openclaw memory index > /proc/1/fd/1 2>&1"
+#  ./dist/scripts/setup-marketing-tools.sh
+#) &
 
 if [ "$CHECK_KEYS" = true ]; then
     echo ""

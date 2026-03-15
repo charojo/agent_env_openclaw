@@ -30,7 +30,7 @@ fi
 
 echo "🧹 Cleaning up Zombie Node Processes on WSL2 Mirrored Ports..."
 # Find any processes (usually Node.js instances left over from failures) holding the critical gateway ports
-for PORT in 18789 18791 18792; do
+for PORT in 18789 18791 18792 9222; do
     PIDS=$(lsof -t -i:$PORT 2>/dev/null || true)
     if [ ! -z "$PIDS" ]; then
         echo "  ⚠️ Found zombie process(es) holding port $PORT (PIDs: $PIDS). Terminating..."
