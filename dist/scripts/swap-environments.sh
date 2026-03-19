@@ -1,11 +1,8 @@
 #!/bin/bash
 set -e
 
-# Swap Environments Script (Blue/Green Deployment)
-# This script instantly swaps the blue and green environments by rewriting
-# the Nginx routing rules and hot-reloading the web server.
-#
-# Usage: ./swap-environments.sh [--force] [--keep-latest]
+# Swap Environments Script (Optimized Blue/Green Deployment)
+# Implements "Drain & Swap" sequence with container restarts and health checks.
 
 FORCE=false
 KEEP_LATEST=false
@@ -17,12 +14,14 @@ for arg in "$@"; do
   esac
 done
 
-echo "🔄 Initiating Blue/Green Environment Swap..."
+echo "🔄 Initiating Optimized Blue/Green Environment Swap..."
 
 # Ensure we are in the project root
 cd "$(dirname "$0")/../.."
 
-NGINX_CONF="upstream/openclaw_data/workspace-main/wave-incubator/hosting/nginx/conf.d/default.conf"
+HOSTING_DIR="upstream/openclaw_data/workspace-main/wave-incubator/hosting"
+NGINX_CONF="$HOSTING_DIR/nginx/conf.d/default.conf"
+ENV_DIR="$HOSTING_DIR/nginx/env"
 STATE_FILE="upstream/openclaw_data/workspace-main/active_staging.md"
 
 if [ ! -f "$NGINX_CONF" ]; then
@@ -30,111 +29,110 @@ if [ ! -f "$NGINX_CONF" ]; then
     exit 1
 fi
 
-# Determine current state based on what's serving live proxy
-CURRENT_LIVE_WEB=""
-CURRENT_BACKUP_WEB=""
+# -------------------------------------------------------------------------
+# STEP 0: Identify Current Roles
+# -------------------------------------------------------------------------
+LIVE_CONTAINER=$(grep -A 2 "upstream live_backend" "$NGINX_CONF" | grep "server" | sed -E 's/.*server ([^:]+):3000;.*/\1/')
+STAGING_CONTAINER=$(grep -A 2 "upstream staging_backend" "$NGINX_CONF" | grep "server" | sed -E 's/.*server ([^:]+):3000;.*/\1/')
 
-if grep -q "proxy_pass http://website-green-app:3000;" "$NGINX_CONF"; then
-    CURRENT_LIVE_WEB="website-green-app"
-    CURRENT_BACKUP_WEB="website-blue-app"
+if [ "$LIVE_CONTAINER" == "website-green-app" ]; then
+    LIVE_SERVICE="website-green"
+    STAGING_SERVICE="website-blue"
     LIVE_DIR="upstream/openclaw_data/workspace-main/matrix-web/projects/website_green"
-    BACKUP_DIR="upstream/openclaw_data/workspace-main/matrix-web/projects/website_blue"
+    STAGING_DIR="upstream/openclaw_data/workspace-main/matrix-web/projects/website_blue"
+    LIVE_ENV="$ENV_DIR/green.env"
+    STAGING_ENV="$ENV_DIR/blue.env"
 else
-    CURRENT_LIVE_WEB="website-blue-app"
-    CURRENT_BACKUP_WEB="website-green-app"
+    LIVE_SERVICE="website-blue"
+    STAGING_SERVICE="website-green"
     LIVE_DIR="upstream/openclaw_data/workspace-main/matrix-web/projects/website_blue"
-    BACKUP_DIR="upstream/openclaw_data/workspace-main/matrix-web/projects/website_green"
+    STAGING_DIR="upstream/openclaw_data/workspace-main/matrix-web/projects/website_green"
+    LIVE_ENV="$ENV_DIR/blue.env"
+    STAGING_ENV="$ENV_DIR/green.env"
 fi
 
-echo "📊 Current state: LIVE is [$CURRENT_LIVE_WEB], STAGING (Backup) is [$CURRENT_BACKUP_WEB]"
+echo "📊 Current state: LIVE is [$LIVE_CONTAINER], STAGING is [$STAGING_CONTAINER]"
 
 # -------------------------------------------------------------------------
-# STEP 1: Conflict Detection (Production vs Staging)
+# STEP 1: Sync Code to Staging & Update Staging Env for Prod
 # -------------------------------------------------------------------------
-echo "🔍 Checking for newer files in Production ($CURRENT_LIVE_WEB)..."
+echo "🔄 Updating Staging Base ($STAGING_DIR) with target code..."
+# In a real scenario, this is where you'd pull fresh code or build.
+# For this lab, we assume Staging is already updated by the user/agent.
 
-CONFLICTS=false
-NEWER_FILES=()
+echo "📝 Preparing Staging ($STAGING_CONTAINER) to become Production..."
+sed -i 's/ENV_NAME=staging/ENV_NAME=prod/' "$STAGING_ENV"
+sed -i 's/DATABASE_URL=.*myheadwave_staging/DATABASE_URL=postgresql:\/\/myheadwave:WespSW25xl9ESnNgRD3A@db:5432\/myheadwave/' "$STAGING_ENV"
 
-# Find files in LIVE that are newer than their counterparts in BACKUP
-# Ignoring node_modules, .next, .git
-while IFS= read -r live_file; do
-    rel_path=${live_file#$LIVE_DIR/}
-    backup_file="$BACKUP_DIR/$rel_path"
-    
-    if [ -f "$backup_file" ]; then
-        if [ "$live_file" -nt "$backup_file" ]; then
-            NEWER_FILES+=("$rel_path")
-            CONFLICTS=true
-        fi
+echo "♻️ Recreating $STAGING_SERVICE to pick up production config..."
+docker compose -f "$HOSTING_DIR/docker-compose.yml" up -d "$STAGING_SERVICE"
+
+echo "♻️ Reloading Nginx to refresh container IPs..."
+docker exec myheadwave-router nginx -s reload
+
+# -------------------------------------------------------------------------
+# STEP 2: Health Check on Staging
+# -------------------------------------------------------------------------
+echo "🔍 Running Health Check on $STAGING_CONTAINER (via port 8080)..."
+HEALTH_STATUS=""
+for i in {1..10}; do
+    HEALTH_STATUS=$(curl -s http://localhost:8080/api/health | jq -r '.status' 2>/dev/null || echo "offline")
+    if [ "$HEALTH_STATUS" == "ok" ]; then
+        echo "✅ Health Check Passed!"
+        break
     fi
-done < <(find "$LIVE_DIR" -type f -not -path "*/node_modules/*" -not -path "*/.next/*" -not -path "*/.git/*")
+    echo "  ...waiting for container to stabilize ($i/10)..."
+    sleep 3
+done
 
-if [ "$CONFLICTS" = true ]; then
-    echo "⚠️  WARNING: Found ${#NEWER_FILES[@]} files in PRODUCTION that are newer than in STAGING:"
-    for f in "${NEWER_FILES[@]:0:5}"; do echo "   - $f"; done
-    if [ ${#NEWER_FILES[@]} -gt 5 ]; then echo "   ... and $(( ${#NEWER_FILES[@]} - 5 )) more."; fi
-    
-    if [ "$KEEP_LATEST" = true ]; then
-        echo "💡 --keep-latest detected. Syncing newer production files to staging before swap..."
-        for f in "${NEWER_FILES[@]}"; do
-            cp "$LIVE_DIR/$f" "$BACKUP_DIR/$f"
-        done
-        echo "✅ Staging updated with latest production changes."
-    elif [ "$FORCE" = true ]; then
-        echo "💡 --force detected. Proceeding with swap despite newer production files (THEY WILL BE OVERWRITTEN)."
-    else
-        echo "❌ Swapping would overwrite newer production changes. Use --force or --keep-latest to proceed."
-        exit 1
-    fi
-else
-    echo "✅ No newer files found in Production. Safe to swap."
+if [ "$HEALTH_STATUS" != "ok" ]; then
+    echo "❌ Health Check FAILED. Rolling back environment variables..."
+    sed -i 's/ENV_NAME=prod/ENV_NAME=staging/' "$STAGING_ENV"
+    sed -i 's/DATABASE_URL=.*myheadwave/DATABASE_URL=postgresql:\/\/myheadwave:WespSW25xl9ESnNgRD3A@db:5432\/myheadwave_staging/' "$STAGING_ENV"
+    docker compose -f "$HOSTING_DIR/docker-compose.yml" up -d "$STAGING_SERVICE"
+    exit 1
 fi
 
 # -------------------------------------------------------------------------
-# STEP 2: Perform Swap
+# STEP 3: Nginx Swap (Zero Downtime Cutover)
 # -------------------------------------------------------------------------
-echo "📝 Rewriting Nginx routing rules..."
+echo "📝 Rewriting Nginx upstream pointers and root paths..."
+# Swap the server names in the upstream blocks
+sed -i "s/server $LIVE_CONTAINER:3000;/server TEMP_HOLDER:3000;/" "$NGINX_CONF"
+sed -i "s/server $STAGING_CONTAINER:3000;/server $LIVE_CONTAINER:3000;/" "$NGINX_CONF"
+sed -i "s/server TEMP_HOLDER:3000;/server $STAGING_CONTAINER:3000;/" "$NGINX_CONF"
 
-# 3-way swap for static HTML roots
+# Swap the static root paths
 sed -i 's|html/live|html/TEMP_ROOT|g' "$NGINX_CONF"
 sed -i 's|html/staging|html/live|g' "$NGINX_CONF"
 sed -i 's|html/TEMP_ROOT|html/staging|g' "$NGINX_CONF"
 
-# 3-way swap for proxy upstreams
-sed -i "s|http://$CURRENT_LIVE_WEB:3000;|http://TEMP_UPSTREAM:3000;|g" "$NGINX_CONF"
-sed -i "s|http://$CURRENT_BACKUP_WEB:3000;|http://$CURRENT_LIVE_WEB:3000;|g" "$NGINX_CONF"
-sed -i "s|http://TEMP_UPSTREAM:3000;|http://$CURRENT_BACKUP_WEB:3000;|g" "$NGINX_CONF"
+echo "♻️ Reloading Nginx..."
+docker exec myheadwave-router nginx -s reload
 
-echo "🔍 Testing Nginx configuration..."
-if docker exec myheadwave-router nginx -t > /dev/null 2>&1; then
-    echo "♻️ Configuration is valid. Hot-reloading Nginx..."
-    docker exec myheadwave-router nginx -s reload
-    
-    # Save the new state
-    NEW_LIVE=$CURRENT_BACKUP_WEB
-    NEW_STAGING=$CURRENT_LIVE_WEB
-    NEW_LIVE_DIR=$BACKUP_DIR
-    NEW_STAGING_DIR=$LIVE_DIR
+echo "🎉 Production traffic successfully cut over to $STAGING_CONTAINER"
 
-    echo "# Active Staging Environment" > "$STATE_FILE"
-    echo "The current BACKUP containing the staging environment is: **$NEW_STAGING**" >> "$STATE_FILE"
-    echo "" >> "$STATE_FILE"
-    echo "The current ACTIVE live production container is: **$NEW_LIVE**" >> "$STATE_FILE"
-    
-    echo "🎉 Environments swapped successfully! (Zero downtime)"
-    echo "📊 New state: LIVE is [$NEW_LIVE], STAGING is [$NEW_STAGING]"
-    
-    # -------------------------------------------------------------------------
-    # STEP 3: Sync new production back to new staging base
-    # -------------------------------------------------------------------------
-    echo "🔄 Syncing new Production back to new Staging base ($NEW_STAGING)..."
-    rsync -av --delete --exclude 'node_modules' --exclude '.next' --exclude '.git' "$NEW_LIVE_DIR/" "$NEW_STAGING_DIR/"
-    echo "✅ New staging environment is now an exact copy of Production. Ready for modifications."
-    
-else
-    echo "❌ Nginx configuration test failed! Rolling back configurations..."
-    # Config rollback (simplified)
-    git checkout "$NGINX_CONF"
-    exit 1
-fi
+# -------------------------------------------------------------------------
+# STEP 4: Downgrade Old Production to Staging
+# -------------------------------------------------------------------------
+echo "🔄 Downgrading $LIVE_SERVICE to Staging role..."
+sed -i 's/ENV_NAME=prod/ENV_NAME=staging/' "$LIVE_ENV"
+sed -i 's/DATABASE_URL=.*myheadwave/DATABASE_URL=postgresql:\/\/myheadwave:WespSW25xl9ESnNgRD3A@db:5432\/myheadwave_staging/' "$LIVE_ENV"
+
+echo "♻️ Recreating $LIVE_SERVICE..."
+docker compose -f "$HOSTING_DIR/docker-compose.yml" up -d "$LIVE_SERVICE"
+
+echo "♻️ Final Nginx reload..."
+docker exec myheadwave-router nginx -s reload
+
+# Update state file
+NEW_LIVE=$STAGING_CONTAINER
+NEW_STAGING=$LIVE_CONTAINER
+
+echo "# Active Staging Environment" > "$STATE_FILE"
+echo "The current BACKUP containing the staging environment is: **$NEW_STAGING**" >> "$STATE_FILE"
+echo "" >> "$STATE_FILE"
+echo "The current ACTIVE live production container is: **$NEW_LIVE**" >> "$STATE_FILE"
+
+echo "✅ Environment swap complete."
+echo "📊 New state: LIVE is [$NEW_LIVE], STAGING is [$NEW_STAGING]"

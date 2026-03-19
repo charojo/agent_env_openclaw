@@ -22,8 +22,25 @@ pkill -f "tail -f.*monitor.log" 2>/dev/null
 
 # CSV Header if it doesn't exist
 if [ ! -f "$STATS_CSV" ]; then
-    echo "Timestamp,Host_CPU,Host_MEM,Disk_Perc,LoadAvg,Gateway_CPU,Gateway_MEM,vLLM_CPU,vLLM_MEM,GPU_VRAM,GPU_Temp,Ollama_CPU,Ollama_MEM,Swap_Used_MiB,Swap_Perc,Zombies" > "$STATS_CSV"
+    echo "Timestamp,Host_CPU,Host_MEM,DiskSpace_Perc,LoadAvg,Gateway_CPU,Gateway_MEM,vLLM_CPU,vLLM_MEM,GPU_VRAM,GPU_Temp,Ollama_CPU,Ollama_MEM,Swap_Used_MiB,Swap_Perc,Zombies,Host_DiskSpace_Perc,IO_Util_Perc" > "$STATS_CSV"
 fi
+
+read_disk_stats() {
+  # Get time spent doing I/Os (field 13 in /proc/diskstats)
+  grep " sdd " /proc/diskstats | awk '{print $13}'
+}
+
+calc_io_util() {
+    local prev=$1 curr=$2 interval=$3
+    if [ -z "$prev" ] || [ -z "$curr" ]; then
+        echo "0.0"
+        return
+    fi
+    local diff=$((curr - prev))
+    # interval is in seconds, for /proc/diskstats diff is in milliseconds
+    # util = (diff_ms / interval_ms) * 100
+    awk "BEGIN {printf \"%.1f\", ($diff / ($interval * 1000)) * 100}"
+}
 
 read_cpu_times() {
   # user nice system idle iowait irq softirq steal guest guest_nice
@@ -130,7 +147,18 @@ while true; do
     else
         HOST_MEM_PERC=0.0
     fi
-    DISK_PERC=$(df -h / | awk 'NR==2 {print $5}' | sed 's/%//')
+    DISK_SPACE_PERC=$(df / | awk 'NR==2 {print $5}' | sed 's/%//')
+    HOST_DISK_SPACE_PERC=$(df /mnt/c 2>/dev/null | awk 'NR==2 {print $5}' | sed 's/%//' || echo "0")
+    
+    CURR_DISK_IO_RAW="$(read_disk_stats)"
+    if [ -z "${PREV_DISK_IO_RAW:-}" ]; then
+      PREV_DISK_IO_RAW="$CURR_DISK_IO_RAW"
+      IO_UTIL="0.0"
+    else
+      IO_UTIL="$(calc_io_util "$PREV_DISK_IO_RAW" "$CURR_DISK_IO_RAW" "$INTERVAL")"
+      PREV_DISK_IO_RAW="$CURR_DISK_IO_RAW"
+    fi
+
     LOAD_1M=$(cat /proc/loadavg | awk '{print $1}')
 
     # 6. Zombie Check
@@ -145,20 +173,26 @@ while true; do
     if (( $(echo "$SW_PERC > 80.0" | bc -l) )); then SW_COLOR="\033[1;31m"; fi # Red alert at 80%
     
     DISK_COLOR="\033[0m"
-    if [ "$DISK_PERC" -gt 85 ]; then DISK_COLOR="\033[1;31m"; fi
+    if [ "$DISK_SPACE_PERC" -gt 85 ]; then DISK_COLOR="\033[1;31m"; fi
+    
+    HOST_DISK_COLOR="\033[0m"
+    if [ "$HOST_DISK_SPACE_PERC" -gt 90 ]; then HOST_DISK_COLOR="\033[1;31m"; fi
+
+    IO_COLOR="\033[0m"
+    if (( $(echo "$IO_UTIL > 70.0" | bc -l) )); then IO_COLOR="\033[1;31m"; fi
 
     CPU_COLOR="\033[0m"
     if (( $(echo "$HOST_CPU > 85.0" | bc -l) )); then CPU_COLOR="\033[1;31m"; fi
 
     # 8. Generate CSV Line
-    CSV_LINE="$TIMESTAMP,$HOST_CPU,$HOST_MEM_PERC,$DISK_PERC,$LOAD_1M,$GW_CPU,$GW_MEM,$VLLM_CPU,$VLLM_MEM,$VRAM,$GPU_TEMP,$OLL_CPU,$OLL_MEM,$SW_USED_MIB,$SW_PERC,$ZOMBIE_COUNT"
+    CSV_LINE="$TIMESTAMP,$HOST_CPU,$HOST_MEM_PERC,$DISK_SPACE_PERC,$LOAD_1M,$GW_CPU,$GW_MEM,$VLLM_CPU,$VLLM_MEM,$VRAM,$GPU_TEMP,$OLL_CPU,$OLL_MEM,$SW_USED_MIB,$SW_PERC,$ZOMBIE_COUNT,$HOST_DISK_SPACE_PERC,$IO_UTIL"
     echo "$CSV_LINE" >> "$STATS_CSV"
     
     # Rolling Log: Truncate to keep header + last MAX_SAMPLES
     (head -n 1 "$STATS_CSV"; tail -n $MAX_SAMPLES "$STATS_CSV") > "${STATS_CSV}.tmp" && mv "${STATS_CSV}.tmp" "$STATS_CSV"
 
     # Display status line in terminal
-    echo -e "\r\033[1;36m$TIMESTAMP\033[0m | ${CPU_COLOR}CPU: ${HOST_CPU}%\033[0m | RAM: ${HOST_MEM_PERC}% | Load: $LOAD_1M | ${DISK_COLOR}Disk: ${DISK_PERC}%\033[0m | GW: ${GW_CPU}% / ${GW_MEM} | VLLM: ${VLLM_CPU}% / ${VLLM_MEM} | Ollama: ${OLL_CPU}% / ${OLL_MEM}% | GPU: ${VRAM}MiB / ${GPU_TEMP}°C | ${SW_COLOR}Swap: ${SW_USED_MIB}MiB (${SW_PERC}%)\033[0m${Z_COLOR} | Zombies: ${ZOMBIE_COUNT}\033[0m\033[K\c"
+    echo -e "\r\033[1;36m$TIMESTAMP\033[0m | ${CPU_COLOR}CPU: ${HOST_CPU}%\033[0m | RAM: ${HOST_MEM_PERC}% | Load: $LOAD_1M | ${IO_COLOR}IO: ${IO_UTIL}%\033[0m | ${DISK_COLOR}Space: ${DISK_SPACE_PERC}%\033[0m | ${HOST_DISK_COLOR}H-Space: ${HOST_DISK_SPACE_PERC}%\033[0m | GW: ${GW_CPU}% / ${GW_MEM} | VLLM: ${VLLM_CPU}% / ${VLLM_MEM} | Ollama: ${OLL_CPU}% / ${OLL_MEM}% | GPU: ${VRAM}MiB / ${GPU_TEMP}°C | ${SW_COLOR}Swap: ${SW_USED_MIB}MiB (${SW_PERC}%)\033[0m${Z_COLOR} | Zombies: ${ZOMBIE_COUNT}\033[0m\033[K\c"
     
     sleep $INTERVAL
 done

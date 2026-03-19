@@ -54,6 +54,15 @@ if [ -f "$DIST_COMPOSE" ]; then
     $DC_CMD -f "$DIST_COMPOSE" up -d
 fi
 
+# Check MEMORY.md size and suggest pruning if too large
+MEMORY_MD="upstream/openclaw_data/workspace-main/MEMORY.md"
+if [ -f "$MEMORY_MD" ]; then
+    SIZE_KB=$(du -k "$MEMORY_MD" | cut -f1)
+    if [ "$SIZE_KB" -gt 30 ]; then
+        echo "⚠️  WARNING: $MEMORY_MD is large (${SIZE_KB}KB). Consider running: node dist/scripts/prune-memory.js"
+    fi
+fi
+
 echo "⏳ Waiting for gateway to be healthy..."
 MAX_RETRIES=60
 COUNT=0

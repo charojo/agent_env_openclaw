@@ -50,8 +50,9 @@ echo "⚙️  Building Docker images (gateway)..."
 docker build $FORCE_REBUILD --progress plain -f dist/Dockerfile.source -t compose-gateway:latest .
 echo "✅ Build complete."
 
-echo "🧹 Pruning dangling Docker layers to save space..."
+echo "🧹 Pruning dangling Docker layers and BuildKit cache to save space..."
 docker image prune -f
+docker builder prune -f
 
 # Check if we should do onboarding (has a TTY and --onboard is passed)
 if [ "$1" == "--onboard" ] && [ -t 0 ]; then
