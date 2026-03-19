@@ -10,7 +10,7 @@ This workflow ensures consistent, deduplicated research for a specific topic.
 
 1. **Fingerprint Check**
    // turbo
-   Check if topic has been researched recently: `node /home/chacker/projects/agent_env_openclaw/upstream/openclaw_data/workspace-main/marketing-intelligence/scripts/check_fingerprint.js --topic "{{topic}}"`
+   Check if topic has been researched recently: `node $OPENCLAW_WORKSPACE/marketing-intelligence/scripts/check_fingerprint.js --topic "{{topic}}"`
 
 2. **Source Discovery**
    // turbo
@@ -22,15 +22,15 @@ This workflow ensures consistent, deduplicated research for a specific topic.
 
 4. **Strategic Extraction**
    // turbo
-   Extract marketing angles and competitors: `node /home/chacker/projects/agent_env_openclaw/upstream/openclaw_data/workspace-main/marketing-intelligence/scripts/extract_intelligence.js`
+   Extract marketing angles and competitors: `node $OPENCLAW_WORKSPACE/marketing-intelligence/scripts/extract_intelligence.js`
 
 5. **Deduplication Guard**
    // turbo
-   Add new fingerprint: `node /home/chacker/projects/agent_env_openclaw/upstream/openclaw_data/workspace-main/marketing-intelligence/scripts/add_fingerprint.js --topic "{{topic}}"`
+   Add new fingerprint: `node $OPENCLAW_WORKSPACE/marketing-intelligence/scripts/add_fingerprint.js --topic "{{topic}}"`
 
 6. **Review Submission**
    // turbo
-   Move structured brief to review lane: `mv research_packet.json /home/chacker/projects/agent_env_openclaw/upstream/openclaw_data/workspace-main/customers/{{slug}}-agent/review/awaiting_marketing/brief_{{date}}.json`
+   Move structured brief to review lane: `mv research_packet.json $OPENCLAW_WORKSPACE/customers/{{slug}}-agent/review/awaiting_marketing/brief_{{date}}.json`
 
 ## Acceptance Criteria
 - [ ] `research_packet.json` exists and is valid.
