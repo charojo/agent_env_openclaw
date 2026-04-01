@@ -19,7 +19,7 @@ if [ "$CONFIRM" != "true" ]; then
     exit 1
 fi
 
-PROJECT_ROOT="$(dirname "$0")/../.."
+PROJECT_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$PROJECT_ROOT"
 
 HOSTING_DIR="upstream/openclaw_data/workspace-main/wave-incubator/hosting"
@@ -58,7 +58,23 @@ echo "🔄 Step 3: Promoting Staging code to Production..."
 # but for simplicity and safety in this environment, we'll copy the source.
 # Note: website_blue should keep its blue.env.
 rsync -a --exclude='.next' --exclude='node_modules' --exclude='.env' "$STAGING_DIR/" "$PROD_DIR/"
-echo "✅ Code promoted."
+echo "✅ Project code promoted."
+
+# 3c. Update Dependencies in Production
+echo "📦 Step 3c: Installing Dependencies in Production..."
+(cd "$PROD_DIR" && npm install --no-audit --no-fund)
+echo "✅ Dependencies updated."
+
+# 3b. Promote Static Files (Nginx)
+echo "🔄 Step 3b: Promoting Static Files (Nginx)..."
+STAGING_HTML="$HOSTING_DIR/nginx/html/staging"
+PROD_HTML="$HOSTING_DIR/nginx/html/live"
+if [ -d "$STAGING_HTML" ]; then
+    rsync -a --delete "$STAGING_HTML/" "$PROD_HTML/"
+    echo "✅ Static files promoted."
+else
+    echo "⚠️  Staging HTML directory not found, skipping static promotion."
+fi
 
 # 4. Restart Production to Pick Up Changes
 echo "♻️ Step 4: Restarting website-blue..."

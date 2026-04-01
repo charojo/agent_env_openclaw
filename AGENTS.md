@@ -34,14 +34,14 @@ The environment is managed via `./dist/scripts/run.sh`. Its lifecycle follows:
 ### MyHeadWave LLC vs. BluePrint (CRITICAL HIERARCHY)
 - **MyHeadWave LLC**: The root portal and parent incubator (served at port 8080/80).
   - **Tagline**: "Building Intelligent Infrastructure for People and Communities"
-  - **Content**: Features the **Big Five** core ventures.
-- **The "Big Five" Core Ventures**:
+  - **Content**: Features core ventures.
+- **Core Ventures**:
   1. **ClawPile** (`/clawpile/`)
   2. **HeadWave Marketing** (`/marketing/`)
   3. **ResilientGrid** (`/resilientgrid/`)
   4. **MyHeadWave BluePrint** (`/web/`) – The web creation business venture.
   5. **Brighton Builders** (`/brighton/`)
-- **MyHeadWave BluePrint (`/web/`)**: One of the Big Five. It hosts the **Prototype Websites** (20+ AI-generated demo sites like Crystal Clear Cleaning, etc.).
+- **MyHeadWave BluePrint (`/web/`)**: Hosts the **Prototype Websites** (20+ AI-generated demo sites like Crystal Clear Cleaning, etc.).
 
 ### Build Environments
 - **website_blue**: The **Production** application code for `myheadwave.com`.
